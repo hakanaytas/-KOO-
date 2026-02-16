@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Şukoo Muhasebe</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ══════════════════════════════════════════
+   TOKENS
+══════════════════════════════════════════ */
+:root {
+  --white:    #ffffff;
+  --bg:       #f5f4f0;
+  --surface:  #ffffff;
+  --border:   #e6e3dc;
+  --muted:    #9b9690;
+  --text:     #18170f;
+  --text2:    #4a4742;
+
+  --green:    #1f8f5f;
+  --green-lt: #e5f5ee;
+  --red:      #c03838;
+  --red-lt:   #fce8e8;
+  --gold:     #b07c0a;
+  --gold-lt:  #fdf5dc;
+  --blue:     #2e5ec8;
+  --blue-lt:  #e5edfb;
+
+  --r:     16px;
+  --rSm:   10px;
+  --sh:    0 2px 12px rgba(0,0,0,.06);
+
+  --nav-h: 56px;
+  --tab-h: 64px;
+}
+
+/* ══════════════════════════════════════════
+   RESET
+══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.55;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom));
+}
+
+/* ══════════════════════════════════════════
+   TOP NAV BAR
+══════════════════════════════════════════ */
+.top-nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--nav-h);
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  padding-top: env(safe-area-inset-top);
+  z-index: 200;
+}
+
+.logo {
+  font-family: 'DM Serif Display', serif;
+  font-size: 22px;
+  color: var(--text);
+  letter-spacing: -.02em;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.logo em { color: var(--gold); font-style: normal; }
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.month-pill {
+  background: var(--gold-lt);
+  color: var(--gold);
+  border: 1px solid #dfc060;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ── HAMBURGER BTN ───────────────────── */
+.ham-btn {
+  width: 40px; height: 40px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--rSm);
+  transition: background .2s;
+  flex-shrink: 0;
+}
+.ham-btn:hover  { background: var(--bg); }
+.ham-btn:active { background: var(--border); }
+
+.ham-btn .bar {
+  width: 22px; height: 2px;
+  background: var(--text);
+  border-radius: 2px;
+  transition: all .28s cubic-bezier(.4,0,.2,1);
+  transform-origin: center;
+  display: block;
+}
+
+/* Open state — X */
+.ham-btn.open .bar:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.ham-btn.open .bar:nth-child(2) { opacity: 0; transform: scaleX(0); }
+.ham-btn.open .bar:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+/* ══════════════════════════════════════════
+   OVERLAY
+══════════════════════════════════════════ */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.38);
+  z-index: 299;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s;
+  backdrop-filter: blur(2px);
+}
+.overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* ══════════════════════════════════════════
+   SLIDE MENU (drawer)
+══════════════════════════════════════════ */
+.slide-menu {
+  position: fixed;
+  top: 0; right: 0;
+  width: min(310px, 85vw);
+  height: 100dvh;
+  background: var(--white);
+  box-shadow: -6px 0 40px rgba(0,0,0,.15);
+  z-index: 300;
+  transform: translateX(110%);
+  transition: transform .32s cubic-bezier(.4,0,.2,1);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: env(safe-area-inset-top);
+}
+.slide-menu.open { transform: translateX(0); }
+
+.menu-head {
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.menu-close-btn {
+  width: 32px; height: 32px;
+  border: none;
+  background: var(--bg);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .2s;
+}
+.menu-close-btn:hover  { background: var(--border); }
+
+/* Mini summary in menu */
+.menu-summary {
+  margin: 14px 14px 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.menu-sum-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.menu-sum-row:last-child { border-bottom: none; }
+.msr-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+.msr-val   { font-weight: 700; font-size: 14px; }
+
+/* Menu section label */
+.menu-section {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 14px 18px 6px;
+  flex-shrink: 0;
+}
+
+/* Menu nav item */
+.menu-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  cursor: pointer;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  transition: background .15s;
+  flex-shrink: 0;
+}
+.menu-nav-item:hover  { background: var(--bg); }
+.menu-nav-item.active { background: var(--gold-lt); color: var(--gold); font-weight: 600; }
+
+.mni-icon {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.menu-nav-item.active .mni-icon { background: rgba(176,124,10,.12); }
+
+.menu-divider { height: 1px; background: var(--border); margin: 6px 18px; flex-shrink: 0; }
+
+.menu-footer {
+  padding: 14px 18px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+/* ══════════════════════════════════════════
+   BOTTOM TAB BAR
+══════════════════════════════════════════ */
+.bottom-tabs {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: calc(var(--tab-h) + env(safe-area-inset-bottom));
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: stretch;
+  z-index: 200;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tab-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 10px 4px;
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  transition: color .2s;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab-btn .t-icon { font-size: 22px; line-height: 1; transition: transform .2s; }
+.tab-btn .t-label { font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+
+.tab-btn.active { color: var(--gold); }
+.tab-btn.active .t-icon { transform: scale(1.12); }
+.tab-btn:active { transform: scale(.92); transition: transform .1s; }
+
+/* active bar at top of tab */
+.tab-btn.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 3px;
+  background: var(--gold);
+  border-radius: 0 0 4px 4px;
+}
+
+/* ══════════════════════════════════════════
+   CONTENT AREA
+══════════════════════════════════════════ */
+.content-area {
+  margin-top: var(--nav-h);
+  padding: 18px 14px 14px;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ══════════════════════════════════════════
+   PAGES
+══════════════════════════════════════════ */
+.page {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+  animation: pgIn .25s ease both;
+}
+.page.active { display: flex; }
+
+@keyframes pgIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ══════════════════════════════════════════
+   SUMMARY STRIP
+══════════════════════════════════════════ */
+.sum-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.sum-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px 12px;
+  box-shadow: var(--sh);
+}
+.sum-card .sc-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.sum-card .sc-amt {
+  font-family: 'DM Serif Display', serif;
+  font-size: 19px;
+  letter-spacing: -.02em;
+  line-height: 1.1;
+}
+.sum-card.inc .sc-amt { color: var(--green); }
+.sum-card.exp .sc-amt { color: var(--red); }
+.sum-card.sav .sc-amt { color: var(--blue); }
+
+/* ══════════════════════════════════════════
+   CARDS
+══════════════════════════════════════════ */
+.card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+  overflow: hidden;
+}
+.card-hdr {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: 17px;
+}
+.card-body { padding: 16px; }
+
+/* ══════════════════════════════════════════
+   FORMS
+══════════════════════════════════════════ */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.field:last-of-type { margin-bottom: 0; }
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.field-row .field { margin-bottom: 0; }
+
+.flabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+input[type="text"],
+input[type="number"] {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--rSm);
+  padding: 12px 14px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  color: var(--text);
+  outline: none;
+  transition: border-color .2s, background .2s;
+  width: 100%;
+  -webkit-appearance: none;
+}
+input:focus {
+  border-color: var(--blue);
+  background: var(--white);
+}
+
+/* ── PILL TOGGLE ─────────────────────── */
+.pill-toggle {
+  display: flex;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--rSm);
+  padding: 3px;
+  gap: 3px;
+}
+.pill-toggle button {
+  flex: 1;
+  padding: 9px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.pill-toggle button.active {
+  background: var(--white);
+  color: var(--text);
+  box-shadow: 0 1px 5px rgba(0,0,0,.10);
+}
+
+/* ── CONDITIONALS ────────────────────── */
+.cond { display: none; }
+.cond.on { display: block; }
+
+/* ── HINT ────────────────────────────── */
+.hint {
+  font-size: 12px;
+  color: var(--gold);
+  font-weight: 500;
+  padding: 8px 12px;
+  background: var(--gold-lt);
+  border-radius: 8px;
+  border: 1px solid #dfc060;
+  margin-bottom: 14px;
+}
+
+/* ══════════════════════════════════════════
+   BUTTONS
+══════════════════════════════════════════ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  border-radius: var(--rSm);
+  padding: 13px 18px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity .2s, transform .15s;
+  width: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { opacity: .8; transform: scale(.97); }
+
+.btn-green { background: var(--green); color: #fff; }
+.btn-red   { background: var(--red);   color: #fff; }
+.btn-gold  { background: var(--gold);  color: #fff; }
+.btn-blue  { background: var(--blue);  color: #fff; }
+.btn-sm    { width: auto; padding: 8px 14px; font-size: 13px; }
+
+/* ══════════════════════════════════════════
+   ENTRY LISTS
+══════════════════════════════════════════ */
+.entry-list { display: flex; flex-direction: column; gap: 8px; }
+
+.entry-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--rSm);
+  transition: border-color .15s;
+}
+.entry-item:active { border-color: var(--muted); }
+
+.e-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.e-info { flex: 1; min-width: 0; }
+.e-name {
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.e-meta { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+.e-right { text-align: right; flex-shrink: 0; }
+.e-amount { font-weight: 700; font-size: 15px; }
+.e-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  padding: 2px 8px;
+  border-radius: 20px;
+  margin-top: 3px;
+}
+.tag-m  { background: var(--green-lt); color: var(--green); }
+.tag-d  { background: var(--blue-lt);  color: var(--blue);  }
+.tag-gd { background: var(--gold-lt);  color: var(--gold);  }
+
+.del-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 17px;
+  cursor: pointer;
+  padding: 5px;
+  border-radius: 7px;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: color .15s, background .15s;
+}
+.del-btn:active { color: var(--red); background: var(--red-lt); }
+
+/* ══════════════════════════════════════════
+   DIVIDER / SECTION LABEL
+══════════════════════════════════════════ */
+.divider { height: 1px; background: var(--border); margin: 14px 0; }
+.s-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+/* ══════════════════════════════════════════
+   CHARTS
+══════════════════════════════════════════ */
+.chart-wrap { position: relative; height: 240px; }
+
+/* ══════════════════════════════════════════
+   GOAL
+══════════════════════════════════════════ */
+.goal-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+.g-stat {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--rSm);
+  padding: 12px 8px;
+  text-align: center;
+}
+.g-stat .gs-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.g-stat .gs-val {
+  font-family: 'DM Serif Display', serif;
+  font-size: 18px;
+  line-height: 1.1;
+}
+.gs-val.gold  { color: var(--gold); }
+.gs-val.blue  { color: var(--blue); }
+.gs-val.green { color: var(--green); }
+
+.prog-track {
+  height: 10px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 100px;
+  overflow: hidden;
+  margin-top: 16px;
+}
+.prog-fill {
+  height: 100%;
+  border-radius: 100px;
+  background: linear-gradient(90deg, var(--green), var(--gold));
+  transition: width .7s cubic-bezier(.4,0,.2,1);
+}
+.prog-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+/* ══════════════════════════════════════════
+   EMPTY
+══════════════════════════════════════════ */
+.empty {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ══════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════ */
+#toast {
+  position: fixed;
+  bottom: calc(var(--tab-h) + 14px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: var(--text);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: all .25s cubic-bezier(.4,0,.2,1);
+  z-index: 999;
+  box-shadow: 0 4px 20px rgba(0,0,0,.22);
+}
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ══════════════════════════════════════════
+   DESKTOP ≥ 600px
+══════════════════════════════════════════ */
+@media (min-width: 600px) {
+  .content-area { padding: 22px 22px 18px; }
+  .sum-card .sc-amt { font-size: 22px; }
+  .bottom-tabs {
+    max-width: 600px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 16px 16px 0 0;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+   TOP NAV
+═══════════════════════════════════════ -->
+<header class="top-nav">
+  <div class="logo">🧾 <em>Şukoo</em> Muhasebe</div>
+  <div class="nav-right">
+    <span class="month-pill" id="monthBadge"></span>
+    <button class="ham-btn" id="hamBtn" aria-label="Menüyü aç" onclick="toggleMenu()">
+      <span class="bar"></span>
+      <span class="bar"></span>
+      <span class="bar"></span>
+    </button>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════
+   OVERLAY
+═══════════════════════════════════════ -->
+<div class="overlay" id="menuOverlay" onclick="closeMenu()"></div>
+
+<!-- ═══════════════════════════════════════
+   SLIDE MENU DRAWER
+═══════════════════════════════════════ -->
+<aside class="slide-menu" id="slideMenu" role="navigation" aria-label="Yan menü">
+
+  <div class="menu-head">
+    <div class="logo" style="font-size:19px;">🧾 <em>Şukoo</em> Muhasebe</div>
+    <button class="menu-close-btn" onclick="closeMenu()" aria-label="Menüyü kapat">✕</button>
+  </div>
+
+  <!-- Özet -->
+  <div class="menu-summary">
+    <div class="menu-sum-row">
+      <span class="msr-label">Toplam Gelir</span>
+      <span class="msr-val" id="ms-inc" style="color:var(--green)">₺0</span>
+    </div>
+    <div class="menu-sum-row">
+      <span class="msr-label">Toplam Gider</span>
+      <span class="msr-val" id="ms-exp" style="color:var(--red)">₺0</span>
+    </div>
+    <div class="menu-sum-row">
+      <span class="msr-label">Net Birikim</span>
+      <span class="msr-val" id="ms-sav" style="color:var(--blue)">₺0</span>
+    </div>
+  </div>
+
+  <div class="menu-section">Sekmeler</div>
+
+  <button class="menu-nav-item active" id="mi-0" onclick="goTab(0);closeMenu()">
+    <span class="mni-icon">🏠</span> Özet
+  </button>
+  <button class="menu-nav-item" id="mi-1" onclick="goTab(1);closeMenu()">
+    <span class="mni-icon">💚</span> Gelir
+  </button>
+  <button class="menu-nav-item" id="mi-2" onclick="goTab(2);closeMenu()">
+    <span class="mni-icon">❤️</span> Gider
+  </button>
+  <button class="menu-nav-item" id="mi-3" onclick="goTab(3);closeMenu()">
+    <span class="mni-icon">📊</span> Grafikler
+  </button>
+  <button class="menu-nav-item" id="mi-4" onclick="goTab(4);closeMenu()">
+    <span class="mni-icon">💍</span> Hedef
+  </button>
+
+  <div class="menu-divider"></div>
+
+  <div class="menu-footer">🧾 Şukoo Muhasebe &nbsp;·&nbsp; Veriler tarayıcınızda saklanır</div>
+</aside>
+
+<!-- ═══════════════════════════════════════
+   CONTENT AREA
+═══════════════════════════════════════ -->
+<main class="content-area">
+
+  <!-- ▸ PAGE 0 — ÖZET ─────────────────── -->
+  <section class="page active" id="page-0">
+
+    <div class="sum-strip">
+      <div class="sum-card inc">
+        <div class="sc-lbl">Gelir</div>
+        <div class="sc-amt" id="sum-inc">₺0</div>
+      </div>
+      <div class="sum-card exp">
+        <div class="sc-lbl">Gider</div>
+        <div class="sc-amt" id="sum-exp">₺0</div>
+      </div>
+      <div class="sum-card sav">
+        <div class="sc-lbl">Birikim</div>
+        <div class="sc-amt" id="sum-sav">₺0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title">💚 Gelirler</div>
+        <button class="btn btn-green btn-sm" onclick="goTab(1)">＋ Ekle</button>
+      </div>
+      <div class="card-body">
+        <div id="dash-incList" class="entry-list"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title">❤️ Giderler</div>
+        <button class="btn btn-red btn-sm" onclick="goTab(2)">＋ Ekle</button>
+      </div>
+      <div class="card-body">
+        <div id="dash-expList" class="entry-list"></div>
+      </div>
+    </div>
+
+    <div class="card" id="dash-goalCard" style="display:none">
+      <div class="card-hdr">
+        <div class="card-title">💍 <span id="dash-goalName">Hedef</span></div>
+        <button class="btn btn-gold btn-sm" onclick="goTab(4)">Düzenle</button>
+      </div>
+      <div class="card-body">
+        <div class="prog-track">
+          <div class="prog-fill" id="dash-bar" style="width:0%"></div>
+        </div>
+        <div class="prog-labels">
+          <span id="dash-pct" style="font-weight:600">%0</span>
+          <span id="dash-months" style="color:var(--blue);font-weight:600"></span>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ▸ PAGE 1 — GELİR ───────────────── -->
+  <section class="page" id="page-1">
+
+    <div class="card">
+      <div class="card-hdr"><div class="card-title">💚 Gelir Ekle</div></div>
+      <div class="card-body">
+
+        <div class="field">
+          <span class="flabel">Açıklama / Kişi</span>
+          <input type="text" id="incName" placeholder="örn. Ahmet maaşı">
+        </div>
+
+        <div class="field">
+          <span class="flabel">Gelir Türü</span>
+          <div class="pill-toggle">
+            <button class="active" onclick="setIncType('aylik',this)">Aylık</button>
+            <button onclick="setIncType('gunluk',this)">Günlük</button>
+          </div>
+        </div>
+
+        <div id="inc-aylik" class="cond on">
+          <div class="field">
+            <span class="flabel">Aylık Maaş (₺)</span>
+            <input type="number" id="incMonthly" placeholder="0" inputmode="decimal">
+          </div>
+        </div>
+
+        <div id="inc-gunluk" class="cond">
+          <div class="field-row">
+            <div class="field">
+              <span class="flabel">Günlük Ücret (₺)</span>
+              <input type="number" id="incDaily" placeholder="0" inputmode="decimal">
+            </div>
+            <div class="field">
+              <span class="flabel">İzin Günü</span>
+              <input type="number" id="incLeave" placeholder="0" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field">
+            <span class="flabel">Çalışma Günü</span>
+            <input type="number" id="incWorkDays" placeholder="örn. 22" inputmode="numeric">
+          </div>
+        </div>
+
+        <button class="btn btn-green" onclick="addIncome()">＋ Gelir Ekle</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><div class="card-title">Gelir Listesi</div></div>
+      <div class="card-body">
+        <div id="incomeList" class="entry-list"></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ▸ PAGE 2 — GİDER ───────────────── -->
+  <section class="page" id="page-2">
+
+    <div class="card">
+      <div class="card-hdr"><div class="card-title">❤️ Gider Ekle</div></div>
+      <div class="card-body">
+
+        <div class="field">
+          <span class="flabel">Gider Türü</span>
+          <div class="pill-toggle">
+            <button class="active" onclick="setExpType('aylik',this)">Aylık / Tek Seferlik</button>
+            <button onclick="setExpType('gunluk',this)">Günlük Sabit</button>
+          </div>
+        </div>
+
+        <div id="exp-hint" class="cond">
+          <div class="hint">📌 Girilen tutar × 30 olarak aylık toplama eklenir</div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">Açıklama</span>
+          <input type="text" id="expName" placeholder="örn. Kira, Market, Ulaşım…">
+        </div>
+
+        <div class="field">
+          <span class="flabel" id="expAmtLabel">Tutar (₺)</span>
+          <input type="number" id="expAmount" placeholder="0" inputmode="decimal">
+        </div>
+
+        <button class="btn btn-red" onclick="addExpense()">＋ Gider Ekle</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><div class="card-title">Gider Listesi</div></div>
+      <div class="card-body">
+        <div id="expenseList" class="entry-list"></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ▸ PAGE 3 — GRAFİKLER ───────────── -->
+  <section class="page" id="page-3">
+
+    <div class="card">
+      <div class="card-hdr"><div class="card-title">📊 Gelir Dağılımı</div></div>
+      <div class="card-body">
+        <div class="chart-wrap"><canvas id="incomeChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><div class="card-title">📊 Gider Dağılımı</div></div>
+      <div class="card-body">
+        <div class="chart-wrap"><canvas id="expenseChart"></canvas></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ▸ PAGE 4 — HEDEF ───────────────── -->
+  <section class="page" id="page-4">
+
+    <div class="card">
+      <div class="card-hdr"><div class="card-title">💍 Birikim Hedefi</div></div>
+      <div class="card-body">
+
+        <div class="field">
+          <span class="flabel">Hedef Adı</span>
+          <input type="text" id="goalName" placeholder="örn. Düğün, Ev, Araba">
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <span class="flabel">Hedef Tutar (₺)</span>
+            <input type="number" id="goalAmount" placeholder="0" inputmode="decimal">
+          </div>
+          <div class="field">
+            <span class="flabel">Mevcut Birikim (₺)</span>
+            <input type="number" id="goalSaved" placeholder="0" inputmode="decimal">
+          </div>
+        </div>
+
+        <button class="btn btn-gold" onclick="saveGoal()">💾 Kaydet &amp; Hesapla</button>
+
+        <div id="goalResult" style="display:none">
+          <div class="divider"></div>
+          <div class="goal-stats">
+            <div class="g-stat">
+              <div class="gs-lbl">Hedef</div>
+              <div class="gs-val gold" id="g-target">₺0</div>
+            </div>
+            <div class="g-stat">
+              <div class="gs-lbl">Kalan</div>
+              <div class="gs-val blue" id="g-remaining">₺0</div>
+            </div>
+            <div class="g-stat">
+              <div class="gs-lbl">Süre</div>
+              <div class="gs-val green" id="g-months">—</div>
+            </div>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" id="g-bar" style="width:0%"></div>
+          </div>
+          <div class="prog-labels">
+            <span id="g-pct">%0 tamamlandı</span>
+            <span id="g-name-lbl" style="font-weight:600"></span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><div class="card-title">📈 Bu Ayki Durum</div></div>
+      <div class="card-body">
+        <div id="monthlyStatus" class="entry-list"></div>
+      </div>
+    </div>
+
+  </section>
+
+</main><!-- /content-area -->
+
+<!-- ═══════════════════════════════════════
+   BOTTOM TAB BAR
+═══════════════════════════════════════ -->
+<nav class="bottom-tabs" aria-label="Alt navigasyon">
+  <button class="tab-btn active" id="tab-0" onclick="goTab(0)">
+    <span class="t-icon">🏠</span>
+    <span class="t-label">Özet</span>
+  </button>
+  <button class="tab-btn" id="tab-1" onclick="goTab(1)">
+    <span class="t-icon">💚</span>
+    <span class="t-label">Gelir</span>
+  </button>
+  <button class="tab-btn" id="tab-2" onclick="goTab(2)">
+    <span class="t-icon">❤️</span>
+    <span class="t-label">Gider</span>
+  </button>
+  <button class="tab-btn" id="tab-3" onclick="goTab(3)">
+    <span class="t-icon">📊</span>
+    <span class="t-label">Grafik</span>
+  </button>
+  <button class="tab-btn" id="tab-4" onclick="goTab(4)">
+    <span class="t-icon">💍</span>
+    <span class="t-label">Hedef</span>
+  </button>
+</nav>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════════
+   JAVASCRIPT
+═══════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ── Storage ────────────────────────── */
+const LS = {
+  get: k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+};
+
+let incomes  = LS.get('sukoo_incomes')  || [];
+let expenses = LS.get('sukoo_expenses') || [];
+let goal     = LS.get('sukoo_goal')     || null;
+
+let incType = 'aylik';
+let expType = 'aylik';
+let chartInc = null, chartExp = null;
+let activeTab = 0;
+
+/* ════════════════════════════════════════
+   NAVIGATION — TABS
+════════════════════════════════════════ */
+function goTab(n) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.menu-nav-item').forEach(m => m.classList.remove('active'));
+
+  document.getElementById('page-' + n).classList.add('active');
+  document.getElementById('tab-'  + n).classList.add('active');
+  document.getElementById('mi-'   + n).classList.add('active');
+
+  activeTab = n;
+  if (n === 3) renderCharts();     // rebuild charts when tab is visible
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ════════════════════════════════════════
+   HAMBURGER / MENU
+════════════════════════════════════════ */
+function toggleMenu() {
+  const open = document.getElementById('slideMenu').classList.contains('open');
+  open ? closeMenu() : openMenu();
+}
+
+function openMenu() {
+  document.getElementById('slideMenu').classList.add('open');
+  document.getElementById('menuOverlay').classList.add('open');
+  document.getElementById('hamBtn').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeMenu() {
+  document.getElementById('slideMenu').classList.remove('open');
+  document.getElementById('menuOverlay').classList.remove('open');
+  document.getElementById('hamBtn').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', e => e.key === 'Escape' && closeMenu());
+
+/* ════════════════════════════════════════
+   INCOME TOGGLE
+════════════════════════════════════════ */
+function setIncType(type, btn) {
+  incType = type;
+  btn.closest('.pill-toggle').querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('inc-aylik').classList.toggle('on', type === 'aylik');
+  document.getElementById('inc-gunluk').classList.toggle('on', type === 'gunluk');
+}
+
+/* ════════════════════════════════════════
+   EXPENSE TOGGLE
+════════════════════════════════════════ */
+function setExpType(type, btn) {
+  expType = type;
+  btn.closest('.pill-toggle').querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('exp-hint').classList.toggle('on', type === 'gunluk');
+  document.getElementById('expAmtLabel').textContent = type === 'gunluk' ? 'Günlük Tutar (₺)' : 'Tutar (₺)';
+}
+
+/* ════════════════════════════════════════
+   ADD INCOME
+════════════════════════════════════════ */
+function addIncome() {
+  const name = val('incName');
+  if (!name) return toast('Açıklama girin.');
+
+  let amount = 0, meta = '';
+
+  if (incType === 'aylik') {
+    amount = num('incMonthly');
+    if (!amount) return toast('Tutar girin.');
+    meta = 'Aylık maaş';
+  } else {
+    const daily    = num('incDaily');
+    const leave    = num('incLeave') || 0;
+    const workDays = num('incWorkDays');
+    if (!daily)    return toast('Günlük ücret girin.');
+    if (!workDays) return toast('Çalışma günü girin.');
+    amount = daily * workDays;
+    meta   = `${fmt(daily)}/gün × ${workDays} gün${leave ? ` (${leave} gün izin)` : ''}`;
+  }
+
+  incomes.push({ id: Date.now(), name, amount, type: incType, meta });
+  LS.set('sukoo_incomes', incomes);
+  ['incName','incMonthly','incDaily','incLeave','incWorkDays'].forEach(id => { document.getElementById(id).value = ''; });
+  render();
+  toast('Gelir eklendi ✓');
+}
+
+/* ════════════════════════════════════════
+   ADD EXPENSE
+════════════════════════════════════════ */
+function addExpense() {
+  const name = val('expName');
+  const raw  = num('expAmount');
+  if (!name) return toast('Açıklama girin.');
+  if (!raw)  return toast('Tutar girin.');
+
+  const isDaily = expType === 'gunluk';
+  const amount  = isDaily ? raw * 30 : raw;
+
+  expenses.push({ id: Date.now(), name, amount, daily: isDaily, dailyAmt: isDaily ? raw : null });
+  LS.set('sukoo_expenses', expenses);
+  document.getElementById('expName').value   = '';
+  document.getElementById('expAmount').value = '';
+  render();
+  toast('Gider eklendi ✓');
+}
+
+/* ════════════════════════════════════════
+   DELETE
+════════════════════════════════════════ */
+function deleteIncome(id) {
+  if (!confirm('Bu geliri silmek istediğinize emin misiniz?')) return;
+  incomes = incomes.filter(i => i.id !== id);
+  LS.set('sukoo_incomes', incomes);
+  render();
+  toast('Gelir silindi');
+}
+
+function deleteExpense(id) {
+  if (!confirm('Bu gideri silmek istediğinize emin misiniz?')) return;
+  expenses = expenses.filter(e => e.id !== id);
+  LS.set('sukoo_expenses', expenses);
+  render();
+  toast('Gider silindi');
+}
+
+/* ════════════════════════════════════════
+   SAVE GOAL
+════════════════════════════════════════ */
+function saveGoal() {
+  const name   = val('goalName') || 'Hedef';
+  const target = num('goalAmount');
+  const saved  = num('goalSaved') || 0;
+  if (!target) return toast('Hedef tutarı girin.');
+  goal = { name, target, saved };
+  LS.set('sukoo_goal', goal);
+  render();
+  toast('Hedef kaydedildi 🎯');
+}
+
+/* ════════════════════════════════════════
+   RENDER
+════════════════════════════════════════ */
+function render() {
+  const totalInc = incomes.reduce((s, i) => s + i.amount, 0);
+  const totalExp = expenses.reduce((s, e) => s + e.amount, 0);
+  const net      = totalInc - totalExp;
+
+  renderSummary(totalInc, totalExp, net);
+  renderDashLists();
+  renderIncomePage();
+  renderExpensePage();
+  renderGoal(net);
+  renderMonthlyStatus(totalInc, totalExp, net);
+  if (activeTab === 3) renderCharts();
+}
+
+/* ── Summary ─────────────────────────── */
+function renderSummary(inc, exp, net) {
+  set('sum-inc', fmt(inc));
+  set('sum-exp', fmt(exp));
+
+  const savEl = document.getElementById('sum-sav');
+  savEl.textContent = fmt(Math.abs(net));
+  savEl.style.color = net < 0 ? 'var(--red)' : 'var(--blue)';
+
+  // Drawer mini-summary
+  set('ms-inc', fmt(inc));
+  set('ms-exp', fmt(exp));
+  const msSav = document.getElementById('ms-sav');
+  msSav.textContent = fmt(Math.abs(net));
+  msSav.style.color = net < 0 ? 'var(--red)' : 'var(--blue)';
+}
+
+/* ── HTML builders ───────────────────── */
+function incHTML(i, withDel) {
+  return `<div class="entry-item">
+    <div class="e-dot" style="background:var(--green)"></div>
+    <div class="e-info">
+      <div class="e-name">${esc(i.name)}</div>
+      <div class="e-meta">${esc(i.meta || '')}</div>
+    </div>
+    <div class="e-right">
+      <div class="e-amount" style="color:var(--green)">${fmt(i.amount)}</div>
+      <span class="e-tag ${i.type==='gunluk'?'tag-d':'tag-m'}">${i.type==='gunluk'?'Günlük':'Aylık'}</span>
+    </div>
+    ${withDel ? `<button class="del-btn" onclick="deleteIncome(${i.id})" aria-label="Sil">✕</button>` : ''}
+  </div>`;
+}
+
+function expHTML(e, withDel) {
+  return `<div class="entry-item">
+    <div class="e-dot" style="background:var(--red)"></div>
+    <div class="e-info">
+      <div class="e-name">${esc(e.name)}</div>
+      <div class="e-meta">${e.daily ? `${fmt(e.dailyAmt)}/gün × 30` : 'Aylık / Tek seferlik'}</div>
+    </div>
+    <div class="e-right">
+      <div class="e-amount" style="color:var(--red)">${fmt(e.amount)}</div>
+      ${e.daily ? '<span class="e-tag tag-gd">Günlük</span>' : ''}
+    </div>
+    ${withDel ? `<button class="del-btn" onclick="deleteExpense(${e.id})" aria-label="Sil">✕</button>` : ''}
+  </div>`;
+}
+
+/* ── Dashboard lists (no delete btns) ── */
+function renderDashLists() {
+  const dInc = document.getElementById('dash-incList');
+  dInc.innerHTML = incomes.length
+    ? incomes.map(i => incHTML(i, false)).join('')
+    : '<div class="empty">Henüz gelir eklenmedi</div>';
+
+  const dExp = document.getElementById('dash-expList');
+  dExp.innerHTML = expenses.length
+    ? expenses.map(e => expHTML(e, false)).join('')
+    : '<div class="empty">Henüz gider eklenmedi</div>';
+}
+
+/* ── Income page ─────────────────────── */
+function renderIncomePage() {
+  const el = document.getElementById('incomeList');
+  el.innerHTML = incomes.length
+    ? incomes.map(i => incHTML(i, true)).join('')
+    : '<div class="empty">Gelir eklenmedi</div>';
+}
+
+/* ── Expense page ────────────────────── */
+function renderExpensePage() {
+  const el = document.getElementById('expenseList');
+  el.innerHTML = expenses.length
+    ? expenses.map(e => expHTML(e, true)).join('')
+    : '<div class="empty">Gider eklenmedi</div>';
+}
+
+/* ── Goal ────────────────────────────── */
+function renderGoal(net) {
+  const dashCard = document.getElementById('dash-goalCard');
+
+  if (!goal) { dashCard.style.display = 'none'; return; }
+
+  // Restore form values
+  document.getElementById('goalName').value   = goal.name;
+  document.getElementById('goalAmount').value = goal.target;
+  document.getElementById('goalSaved').value  = goal.saved;
+
+  const remaining = Math.max(0, goal.target - goal.saved);
+  const pct       = Math.min(100, goal.target > 0 ? (goal.saved / goal.target) * 100 : 0);
+
+  let monthsText = '—';
+  if (net > 0 && remaining > 0)     monthsText = Math.ceil(remaining / net) + ' ay';
+  else if (remaining === 0)         monthsText = '🎉 Tamamlandı!';
+  else if (net <= 0 && remaining > 0) monthsText = 'Birikim yok';
+
+  // Goal page
+  document.getElementById('goalResult').style.display = 'block';
+  set('g-target',    fmt(goal.target));
+  set('g-remaining', fmt(remaining));
+  set('g-months',    monthsText);
+  document.getElementById('g-bar').style.width = pct.toFixed(1) + '%';
+  set('g-pct',      `%${pct.toFixed(0)} tamamlandı`);
+  set('g-name-lbl', goal.name);
+
+  // Dashboard mini
+  dashCard.style.display = 'block';
+  set('dash-goalName', goal.name);
+  document.getElementById('dash-bar').style.width = pct.toFixed(1) + '%';
+  set('dash-pct',    '%' + pct.toFixed(0));
+  set('dash-months', monthsText);
+}
+
+/* ── Monthly status ──────────────────── */
+function renderMonthlyStatus(inc, exp, net) {
+  const rows = [
+    { label: 'Aylık Gelir',   val: fmt(inc),         color: 'var(--green)' },
+    { label: 'Aylık Gider',   val: fmt(exp),         color: 'var(--red)'   },
+    { label: 'Aylık Birikim', val: fmt(Math.abs(net)), color: net < 0 ? 'var(--red)' : 'var(--blue)' },
+  ];
+  document.getElementById('monthlyStatus').innerHTML = rows.map(r => `
+    <div class="entry-item" style="justify-content:space-between">
+      <span style="font-weight:500;color:var(--text2)">${r.label}</span>
+      <span style="font-weight:700;color:${r.color}">${r.val}</span>
+    </div>`).join('');
+}
+
+/* ── Charts ──────────────────────────── */
+const PALETTE = [
+  '#1f8f5f','#2e5ec8','#b07c0a','#c03838',
+  '#7a4fcf','#d96e2a','#38a0b0','#c4527e',
+  '#5a9c2a','#a0702a',
+];
+
+function buildDonut(canvasId, labels, data, existing) {
+  if (existing) existing.destroy();
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  if (!data.length) {
+    return new Chart(ctx, {
+      type: 'doughnut',
+      data: { labels: ['Veri yok'], datasets: [{ data: [1], backgroundColor: ['#e6e3dc'] }] },
+      options: { cutout: '68%', plugins: { legend: { display: false }, tooltip: { enabled: false } } },
+    });
+  }
+  return new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: PALETTE.slice(0, data.length),
+        borderWidth: 2,
+        borderColor: '#fff',
+        hoverOffset: 8,
+      }],
+    },
+    options: {
+      cutout: '68%',
+      animation: { duration: 500 },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { font: { family: 'DM Sans', size: 11 }, color: '#4a4742', boxWidth: 12, padding: 14 },
+        },
+        tooltip: { callbacks: { label: c => ' ' + fmt(c.parsed) } },
+      },
+    },
+  });
+}
+
+function renderCharts() {
+  chartInc = buildDonut('incomeChart',  incomes.map(i => i.name),  incomes.map(i => i.amount),  chartInc);
+  chartExp = buildDonut('expenseChart', expenses.map(e => e.name), expenses.map(e => e.amount), chartExp);
+}
+
+/* ════════════════════════════════════════
+   UTILS
+════════════════════════════════════════ */
+function val(id)  { return document.getElementById(id).value.trim(); }
+function num(id)  { return parseFloat(document.getElementById(id).value) || 0; }
+function set(id, v) { document.getElementById(id).textContent = v; }
+function fmt(n)   { return '₺' + (n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
+function esc(s)   { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function setMonth() {
+  const months = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran',
+                  'Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  const d = new Date();
+  document.getElementById('monthBadge').textContent = months[d.getMonth()] + ' ' + d.getFullYear();
+}
+
+/* ════════════════════════════════════════
+   INIT
+════════════════════════════════════════ */
+setMonth();
+render();
+</script>
+</body>
+</html>
