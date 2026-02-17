@@ -3,1442 +3,915 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Şukoo Muhasebe</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<title>FinansPanel</title>
 <style>
-/* ══════════════════════════════════════════
-   TOKENS
-══════════════════════════════════════════ */
-:root {
-  --white:    #ffffff;
-  --bg:       #f5f4f0;
-  --surface:  #ffffff;
-  --border:   #e6e3dc;
-  --muted:    #9b9690;
-  --text:     #18170f;
-  --text2:    #4a4742;
-
-  --green:    #1f8f5f;
-  --green-lt: #e5f5ee;
-  --red:      #c03838;
-  --red-lt:   #fce8e8;
-  --gold:     #b07c0a;
-  --gold-lt:  #fdf5dc;
-  --blue:     #2e5ec8;
-  --blue-lt:  #e5edfb;
-
-  --r:     16px;
-  --rSm:   10px;
-  --sh:    0 2px 12px rgba(0,0,0,.06);
-
-  --nav-h: 56px;
-  --tab-h: 64px;
-}
-
-/* ══════════════════════════════════════════
-   RESET
-══════════════════════════════════════════ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+:root {
+  --bg:#f5f6fa; --surface:#fff; --surface2:#f9f9fb; --border:#ecedf2;
+  --primary:#6366f1; --primary-light:#ede9fe; --primary-dark:#4f46e5;
+  --success:#10b981; --success-light:#d1fae5;
+  --danger:#ef4444; --danger-light:#fee2e2;
+  --warning:#f59e0b; --warning-light:#fef3c7;
+  --text:#1e1e2e; --text2:#6b7280; --text3:#9ca3af;
+  --radius:16px; --radius-sm:10px;
+  --shadow:0 2px 12px rgba(0,0,0,.07); --shadow-md:0 4px 24px rgba(0,0,0,.12);
+  --nav-h:68px; --tr:.22s cubic-bezier(.4,0,.2,1);
+}
+html,body { height:100%; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); font-size:15px; -webkit-font-smoothing:antialiased; }
+#app { max-width:480px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; }
 
-body {
-  font-family: 'DM Sans', sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 15px;
-  line-height: 1.55;
-  min-height: 100dvh;
-  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom));
-}
+/* ── TOPBAR ── */
+.topbar { background:var(--surface); border-bottom:1px solid var(--border); padding:12px 14px; position:sticky; top:0; z-index:100; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.topbar-logo { font-size:17px; font-weight:800; color:var(--primary); letter-spacing:-.5px; display:flex; align-items:center; gap:7px; flex:1; }
+.logo-icon { width:30px; height:30px; background:var(--primary); border-radius:9px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; flex-shrink:0; }
+.topbar-date { font-size:11px; color:var(--text3); font-weight:500; white-space:nowrap; }
 
-/* ══════════════════════════════════════════
-   TOP NAV BAR
-══════════════════════════════════════════ */
-.top-nav {
-  position: fixed;
-  top: 0; left: 0; right: 0;
-  height: var(--nav-h);
-  background: var(--white);
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 16px;
-  padding-top: env(safe-area-inset-top);
-  z-index: 200;
-}
+/* ── HAMBURGER ── */
+.ham-btn { width:36px; height:36px; border:none; background:var(--bg); border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background var(--tr); flex-shrink:0; }
+.ham-btn:active { background:var(--border); }
+.ham-line { width:16px; height:2px; background:var(--text2); border-radius:2px; }
 
-.logo {
-  font-family: 'DM Serif Display', serif;
-  font-size: 22px;
-  color: var(--text);
-  letter-spacing: -.02em;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.logo em { color: var(--gold); font-style: normal; }
+/* ── DRAWER ── */
+.drawer-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:400; }
+.drawer-overlay.open { display:block; }
+.drawer { position:fixed; top:0; right:-290px; width:270px; height:100%; background:var(--surface); z-index:500; transition:right .28s cubic-bezier(.4,0,.2,1); display:flex; flex-direction:column; box-shadow:var(--shadow-md); }
+.drawer.open { right:0; }
+.drawer-head { padding:18px 16px 14px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.drawer-title { font-size:15px; font-weight:700; color:var(--text); }
+.drawer-close { width:30px; height:30px; border:none; background:var(--bg); border-radius:8px; cursor:pointer; font-size:15px; display:flex; align-items:center; justify-content:center; color:var(--text2); }
+.drawer-body { flex:1; overflow-y:auto; padding:10px 0 20px; }
+.drawer-item { display:flex; align-items:center; gap:11px; padding:12px 16px; cursor:pointer; transition:background var(--tr); border:none; background:none; width:100%; text-align:left; -webkit-tap-highlight-color:transparent; }
+.drawer-item:active { background:var(--bg); }
+.drawer-item-icon { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
+.drawer-item-label { font-size:14px; font-weight:600; color:var(--text); }
+.drawer-item-sub { font-size:11px; color:var(--text3); margin-top:1px; }
+.drawer-sep { height:1px; background:var(--border); margin:6px 16px; }
+.drawer-danger .drawer-item-label { color:var(--danger); }
+.drawer-danger .drawer-item-icon { background:var(--danger-light) !important; }
 
-.nav-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+/* ── MAIN ── */
+.main-content { flex:1; overflow-y:auto; padding:16px 13px calc(var(--nav-h) + 14px); }
 
-.month-pill {
-  background: var(--gold-lt);
-  color: var(--gold);
-  border: 1px solid #dfc060;
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-}
+/* ── BOTTOM NAV ── */
+.bottom-nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; height:var(--nav-h); background:var(--surface); border-top:1px solid var(--border); display:flex; align-items:center; z-index:200; padding:0 2px 8px; }
+.nav-btn { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 3px; border:none; background:none; cursor:pointer; border-radius:var(--radius-sm); transition:background var(--tr); -webkit-tap-highlight-color:transparent; }
+.nav-btn.active .nav-icon { background:var(--primary-light); color:var(--primary); }
+.nav-btn.active .nav-label { color:var(--primary); font-weight:700; }
+.nav-btn:active { background:var(--bg); }
+.nav-icon { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:17px; color:var(--text3); transition:all var(--tr); }
+.nav-label { font-size:9.5px; font-weight:500; color:var(--text3); transition:color var(--tr); white-space:nowrap; }
 
-/* ── HAMBURGER BTN ───────────────────── */
-.ham-btn {
-  width: 40px; height: 40px;
-  border: none;
-  background: none;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
-  border-radius: var(--rSm);
-  transition: background .2s;
-  flex-shrink: 0;
-}
-.ham-btn:hover  { background: var(--bg); }
-.ham-btn:active { background: var(--border); }
+/* ── SECTIONS ── */
+.section { display:none; animation:fadeIn .2s ease; }
+.section.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
 
-.ham-btn .bar {
-  width: 22px; height: 2px;
-  background: var(--text);
-  border-radius: 2px;
-  transition: all .28s cubic-bezier(.4,0,.2,1);
-  transform-origin: center;
-  display: block;
-}
+/* ── CARDS ── */
+.card { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); padding:15px; margin-bottom:11px; }
+.card-title { font-size:11px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:.6px; margin-bottom:11px; }
 
-/* Open state — X */
-.ham-btn.open .bar:nth-child(1) { transform: translateY(7px) rotate(45deg); }
-.ham-btn.open .bar:nth-child(2) { opacity: 0; transform: scaleX(0); }
-.ham-btn.open .bar:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+/* ── STAT GRID ── */
+.stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:11px; }
+.stat-card { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); padding:13px; display:flex; flex-direction:column; gap:5px; }
+.stat-card.full { grid-column:1/-1; }
+.stat-icon { font-size:19px; margin-bottom:1px; }
+.stat-label { font-size:11px; color:var(--text3); font-weight:500; }
+.stat-value { font-size:20px; font-weight:800; color:var(--text); letter-spacing:-.5px; }
+.stat-value.positive { color:var(--success); } .stat-value.negative { color:var(--danger); } .stat-value.neutral { color:var(--primary); }
+.stat-sub { font-size:11px; color:var(--text3); }
 
-/* ══════════════════════════════════════════
-   OVERLAY
-══════════════════════════════════════════ */
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,.38);
-  z-index: 299;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .3s;
-  backdrop-filter: blur(2px);
-}
-.overlay.open {
-  opacity: 1;
-  pointer-events: all;
-}
+/* ── BALANCE CARD ── */
+.balance-card { border-radius:var(--radius); padding:20px 17px; margin-bottom:11px; color:#fff; position:relative; overflow:hidden; }
+.balance-card::after { content:''; position:absolute; top:-28px; right:-28px; width:100px; height:100px; background:rgba(255,255,255,.07); border-radius:50%; }
+.balance-card::before { content:''; position:absolute; bottom:-32px; right:22px; width:70px; height:70px; background:rgba(255,255,255,.05); border-radius:50%; }
+.balance-label { font-size:11px; opacity:.8; margin-bottom:4px; }
+.balance-amount { font-size:32px; font-weight:900; letter-spacing:-1px; line-height:1; }
+.balance-row { display:flex; gap:18px; margin-top:12px; }
+.balance-item { display:flex; flex-direction:column; gap:2px; }
+.balance-item span:first-child { font-size:11px; opacity:.7; }
+.balance-item span:last-child { font-size:13px; font-weight:700; }
 
-/* ══════════════════════════════════════════
-   SLIDE MENU (drawer)
-══════════════════════════════════════════ */
-.slide-menu {
-  position: fixed;
-  top: 0; right: 0;
-  width: min(310px, 85vw);
-  height: 100dvh;
-  background: var(--white);
-  box-shadow: -6px 0 40px rgba(0,0,0,.15);
-  z-index: 300;
-  transform: translateX(110%);
-  transition: transform .32s cubic-bezier(.4,0,.2,1);
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-top: env(safe-area-inset-top);
-}
-.slide-menu.open { transform: translateX(0); }
+/* ── FORM ── */
+.form-group { margin-bottom:11px; }
+.form-label { display:block; font-size:12px; font-weight:600; color:var(--text2); margin-bottom:5px; }
+.form-input { width:100%; padding:10px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:14px; color:var(--text); background:var(--surface); outline:none; transition:border-color var(--tr); font-family:inherit; }
+.form-input:focus { border-color:var(--primary); }
+.form-input::placeholder { color:var(--text3); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
 
-.menu-head {
-  padding: 18px 18px 16px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-shrink: 0;
-}
+/* ── BUTTONS ── */
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:10px 15px; border-radius:var(--radius-sm); font-size:14px; font-weight:600; cursor:pointer; border:none; transition:all var(--tr); -webkit-tap-highlight-color:transparent; white-space:nowrap; }
+.btn-primary { background:var(--primary); color:#fff; } .btn-primary:active { background:var(--primary-dark); transform:scale(.98); }
+.btn-success { background:var(--success); color:#fff; } .btn-success:active { opacity:.85; transform:scale(.98); }
+.btn-danger  { background:var(--danger); color:#fff; }  .btn-danger:active  { opacity:.85; transform:scale(.98); }
+.btn-ghost   { background:var(--bg); color:var(--text2); border:1.5px solid var(--border); } .btn-ghost:active { background:var(--border); }
+.btn-sm { padding:7px 11px; font-size:12px; }
+.btn-full { width:100%; }
 
-.menu-close-btn {
-  width: 32px; height: 32px;
-  border: none;
-  background: var(--bg);
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 15px;
-  color: var(--text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background .2s;
-}
-.menu-close-btn:hover  { background: var(--border); }
+/* ── SECTION HEADER ── */
+.section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:13px; }
+.section-title { font-size:20px; font-weight:800; color:var(--text); }
+.section-sub { font-size:12px; color:var(--text3); margin-top:2px; }
 
-/* Mini summary in menu */
-.menu-summary {
-  margin: 14px 14px 6px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  overflow: hidden;
-  flex-shrink: 0;
-}
-.menu-sum-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border);
-}
-.menu-sum-row:last-child { border-bottom: none; }
-.msr-label { font-size: 12px; color: var(--muted); font-weight: 500; }
-.msr-val   { font-weight: 700; font-size: 14px; }
+/* ── INFO ROW ── */
+.info-row { display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--border); }
+.info-row:last-child { border-bottom:none; }
+.info-row-label { font-size:13px; color:var(--text2); }
+.info-row-val { font-size:13px; font-weight:700; color:var(--text); }
 
-/* Menu section label */
-.menu-section {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding: 14px 18px 6px;
-  flex-shrink: 0;
-}
+/* ── EXPENSE LIST ── */
+.expense-list { display:flex; flex-direction:column; gap:7px; }
+.expense-item { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--surface2); border-radius:var(--radius-sm); border:1px solid var(--border); }
+.expense-icon { width:35px; height:35px; background:var(--primary-light); border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
+.expense-info { flex:1; min-width:0; }
+.expense-name { font-size:13px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.expense-date { font-size:11px; color:var(--text3); margin-top:1px; }
+.expense-amount { font-size:13px; font-weight:700; color:var(--danger); flex-shrink:0; }
+.expense-actions { display:flex; gap:4px; flex-shrink:0; }
+.icon-btn { width:29px; height:29px; border-radius:8px; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; transition:all var(--tr); -webkit-tap-highlight-color:transparent; }
+.icon-btn-edit { background:var(--primary-light); color:var(--primary); }
+.icon-btn-delete { background:var(--danger-light); color:var(--danger); }
+.icon-btn:active { transform:scale(.88); }
 
-/* Menu nav item */
-.menu-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 18px;
-  cursor: pointer;
-  border: none;
-  background: none;
-  width: 100%;
-  text-align: left;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text);
-  transition: background .15s;
-  flex-shrink: 0;
-}
-.menu-nav-item:hover  { background: var(--bg); }
-.menu-nav-item.active { background: var(--gold-lt); color: var(--gold); font-weight: 600; }
+/* ── PROGRESS ── */
+.progress-wrap { background:var(--bg); border-radius:99px; height:7px; overflow:hidden; margin-top:7px; }
+.progress-bar { height:100%; border-radius:99px; background:var(--primary); transition:width .5s ease; }
+.progress-bar.success { background:var(--success); } .progress-bar.warning { background:var(--warning); } .progress-bar.danger { background:var(--danger); }
+.progress-label { display:flex; justify-content:space-between; font-size:11px; color:var(--text3); margin-top:5px; }
 
-.mni-icon {
-  width: 38px; height: 38px;
-  border-radius: 10px;
-  background: var(--bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  flex-shrink: 0;
-}
-.menu-nav-item.active .mni-icon { background: rgba(176,124,10,.12); }
+/* ── CHARTS ── */
+canvas { display:block; width:100% !important; }
+.chart-legend { display:flex; flex-wrap:wrap; gap:7px 13px; margin-top:9px; }
+.legend-item { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--text2); }
+.legend-dot { width:9px; height:9px; border-radius:3px; flex-shrink:0; }
 
-.menu-divider { height: 1px; background: var(--border); margin: 6px 18px; flex-shrink: 0; }
+/* ── EMPTY STATE ── */
+.empty-state { text-align:center; padding:26px 16px; color:var(--text3); font-size:13px; line-height:1.6; }
+.empty-state .empty-icon { font-size:32px; margin-bottom:7px; }
 
-.menu-footer {
-  padding: 14px 18px;
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: auto;
-  flex-shrink: 0;
-}
+/* ── TOAST ── */
+.toast { position:fixed; bottom:calc(var(--nav-h)+10px); left:50%; transform:translateX(-50%) translateY(16px); background:var(--text); color:#fff; padding:9px 17px; border-radius:99px; font-size:13px; font-weight:500; z-index:999; opacity:0; transition:all .28s ease; white-space:nowrap; max-width:90vw; pointer-events:none; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
 
-/* ══════════════════════════════════════════
-   BOTTOM TAB BAR
-══════════════════════════════════════════ */
-.bottom-tabs {
-  position: fixed;
-  bottom: 0; left: 0; right: 0;
-  height: calc(var(--tab-h) + env(safe-area-inset-bottom));
-  background: var(--white);
-  border-top: 1px solid var(--border);
-  display: flex;
-  align-items: stretch;
-  z-index: 200;
-  padding-bottom: env(safe-area-inset-bottom);
-}
+/* ── MODAL ── */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:600; align-items:flex-end; justify-content:center; }
+.modal-overlay.show { display:flex; }
+.modal { background:var(--surface); border-radius:var(--radius) var(--radius) 0 0; padding:20px 17px 28px; width:100%; max-width:480px; animation:slideUp .25s cubic-bezier(.4,0,.2,1); }
+@keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+.modal-handle { width:36px; height:4px; background:var(--border); border-radius:99px; margin:0 auto 16px; }
+.modal-title { font-size:16px; font-weight:700; color:var(--text); margin-bottom:14px; }
 
-.tab-btn {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  border: none;
-  background: none;
-  cursor: pointer;
-  padding: 10px 4px;
-  color: var(--muted);
-  font-family: 'DM Sans', sans-serif;
-  transition: color .2s;
-  position: relative;
-  -webkit-tap-highlight-color: transparent;
-}
+/* ── GOAL STYLES ── */
+.daily-rate-banner { background:linear-gradient(135deg,#1e1e2e,#2d2d44); border-radius:var(--radius); padding:15px 17px; margin-bottom:11px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.drb-label { font-size:11px; color:rgba(255,255,255,.5); font-weight:500; margin-bottom:3px; }
+.drb-value { font-size:25px; font-weight:900; color:#fff; letter-spacing:-.5px; line-height:1; }
+.drb-meta { font-size:11px; color:rgba(255,255,255,.45); text-align:right; line-height:1.6; }
+.goal-preview-box { background:var(--primary-light); border-radius:var(--radius-sm); padding:11px; margin-bottom:11px; border:1.5px solid #c7d2fe; }
+.gpb-row { display:flex; justify-content:space-between; align-items:center; padding:4px 0; }
+.gpb-row+.gpb-row { border-top:1px solid #c7d2fe55; }
+.gpb-label { font-size:12px; color:var(--primary-dark); font-weight:500; }
+.gpb-val { font-size:14px; font-weight:800; color:var(--primary); }
+.goal-item { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px; margin-bottom:10px; border:1.5px solid var(--border); }
+.goal-item-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:10px; gap:8px; }
+.goal-item-name { font-size:15px; font-weight:700; color:var(--text); }
+.goal-item-amount { font-size:16px; font-weight:800; color:var(--primary); }
+.goal-item-delete { background:var(--danger-light); color:var(--danger); border:none; border-radius:8px; width:27px; height:27px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; transition:all var(--tr); }
+.goal-item-delete:active { transform:scale(.88); }
+.goal-stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:10px; }
+.goal-stat { background:var(--surface2); border-radius:var(--radius-sm); padding:9px 11px; border:1px solid var(--border); }
+.goal-stat-label { font-size:10px; color:var(--text3); font-weight:600; text-transform:uppercase; letter-spacing:.4px; margin-bottom:3px; }
+.goal-stat-val { font-size:14px; font-weight:800; color:var(--text); }
+.goal-stat-val.hl { color:var(--primary); } .goal-stat-val.pos { color:var(--success); } .goal-stat-val.wrn { color:var(--warning); } .goal-stat-val.neg { color:var(--danger); }
+.goal-stat-sub { font-size:10px; color:var(--text3); margin-top:1px; }
+.milestone-row { display:flex; align-items:center; gap:7px; padding-top:10px; border-top:1px solid var(--border); }
+.milestone-label { font-size:11px; color:var(--text3); min-width:55px; }
+.milestone-track { flex:1; height:5px; background:var(--bg); border-radius:99px; overflow:hidden; }
+.milestone-fill { height:100%; border-radius:99px; transition:width .6s ease; }
+.milestone-pct { font-size:11px; font-weight:700; color:var(--text2); min-width:32px; text-align:right; }
+.warn-banner { background:var(--warning-light); border:1.5px solid #fde68a; border-radius:var(--radius-sm); padding:9px 12px; font-size:12px; color:#92400e; line-height:1.5; margin-bottom:9px; }
 
-.tab-btn .t-icon { font-size: 22px; line-height: 1; transition: transform .2s; }
-.tab-btn .t-label { font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-
-.tab-btn.active { color: var(--gold); }
-.tab-btn.active .t-icon { transform: scale(1.12); }
-.tab-btn:active { transform: scale(.92); transition: transform .1s; }
-
-/* active bar at top of tab */
-.tab-btn.active::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 28px;
-  height: 3px;
-  background: var(--gold);
-  border-radius: 0 0 4px 4px;
-}
-
-/* ══════════════════════════════════════════
-   CONTENT AREA
-══════════════════════════════════════════ */
-.content-area {
-  margin-top: var(--nav-h);
-  padding: 18px 14px 14px;
-  max-width: 600px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-/* ══════════════════════════════════════════
-   PAGES
-══════════════════════════════════════════ */
-.page {
-  display: none;
-  flex-direction: column;
-  gap: 16px;
-  animation: pgIn .25s ease both;
-}
-.page.active { display: flex; }
-
-@keyframes pgIn {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* ══════════════════════════════════════════
-   SUMMARY STRIP
-══════════════════════════════════════════ */
-.sum-strip {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.sum-card {
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  padding: 14px 12px;
-  box-shadow: var(--sh);
-}
-.sum-card .sc-lbl {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .07em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: 6px;
-}
-.sum-card .sc-amt {
-  font-family: 'DM Serif Display', serif;
-  font-size: 19px;
-  letter-spacing: -.02em;
-  line-height: 1.1;
-}
-.sum-card.inc .sc-amt { color: var(--green); }
-.sum-card.exp .sc-amt { color: var(--red); }
-.sum-card.sav .sc-amt { color: var(--blue); }
-
-/* ══════════════════════════════════════════
-   CARDS
-══════════════════════════════════════════ */
-.card {
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  box-shadow: var(--sh);
-  overflow: hidden;
-}
-.card-hdr {
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.card-title {
-  font-family: 'DM Serif Display', serif;
-  font-size: 17px;
-}
-.card-body { padding: 16px; }
-
-/* ══════════════════════════════════════════
-   FORMS
-══════════════════════════════════════════ */
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 14px;
-}
-.field:last-of-type { margin-bottom: 0; }
-
-.field-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-.field-row .field { margin-bottom: 0; }
-
-.flabel {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-input[type="text"],
-input[type="number"] {
-  background: var(--bg);
-  border: 1.5px solid var(--border);
-  border-radius: var(--rSm);
-  padding: 12px 14px;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 15px;
-  color: var(--text);
-  outline: none;
-  transition: border-color .2s, background .2s;
-  width: 100%;
-  -webkit-appearance: none;
-}
-input:focus {
-  border-color: var(--blue);
-  background: var(--white);
-}
-
-/* ── PILL TOGGLE ─────────────────────── */
-.pill-toggle {
-  display: flex;
-  background: var(--bg);
-  border: 1.5px solid var(--border);
-  border-radius: var(--rSm);
-  padding: 3px;
-  gap: 3px;
-}
-.pill-toggle button {
-  flex: 1;
-  padding: 9px 8px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-  cursor: pointer;
-  transition: all .2s;
-  white-space: nowrap;
-}
-.pill-toggle button.active {
-  background: var(--white);
-  color: var(--text);
-  box-shadow: 0 1px 5px rgba(0,0,0,.10);
-}
-
-/* ── CONDITIONALS ────────────────────── */
-.cond { display: none; }
-.cond.on { display: block; }
-
-/* ── HINT ────────────────────────────── */
-.hint {
-  font-size: 12px;
-  color: var(--gold);
-  font-weight: 500;
-  padding: 8px 12px;
-  background: var(--gold-lt);
-  border-radius: 8px;
-  border: 1px solid #dfc060;
-  margin-bottom: 14px;
-}
-
-/* ══════════════════════════════════════════
-   BUTTONS
-══════════════════════════════════════════ */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: none;
-  border-radius: var(--rSm);
-  padding: 13px 18px;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: opacity .2s, transform .15s;
-  width: 100%;
-  -webkit-tap-highlight-color: transparent;
-}
-.btn:active { opacity: .8; transform: scale(.97); }
-
-.btn-green { background: var(--green); color: #fff; }
-.btn-red   { background: var(--red);   color: #fff; }
-.btn-gold  { background: var(--gold);  color: #fff; }
-.btn-blue  { background: var(--blue);  color: #fff; }
-.btn-sm    { width: auto; padding: 8px 14px; font-size: 13px; }
-
-/* ══════════════════════════════════════════
-   ENTRY LISTS
-══════════════════════════════════════════ */
-.entry-list { display: flex; flex-direction: column; gap: 8px; }
-
-.entry-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 13px;
-  background: var(--bg);
-  border: 1.5px solid var(--border);
-  border-radius: var(--rSm);
-  transition: border-color .15s;
-}
-.entry-item:active { border-color: var(--muted); }
-
-.e-dot {
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.e-info { flex: 1; min-width: 0; }
-.e-name {
-  font-weight: 600;
-  font-size: 14px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.e-meta { font-size: 11px; color: var(--muted); margin-top: 1px; }
-
-.e-right { text-align: right; flex-shrink: 0; }
-.e-amount { font-weight: 700; font-size: 15px; }
-.e-tag {
-  display: inline-block;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .05em;
-  padding: 2px 8px;
-  border-radius: 20px;
-  margin-top: 3px;
-}
-.tag-m  { background: var(--green-lt); color: var(--green); }
-.tag-d  { background: var(--blue-lt);  color: var(--blue);  }
-.tag-gd { background: var(--gold-lt);  color: var(--gold);  }
-
-.del-btn {
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-size: 17px;
-  cursor: pointer;
-  padding: 5px;
-  border-radius: 7px;
-  line-height: 1;
-  flex-shrink: 0;
-  transition: color .15s, background .15s;
-}
-.del-btn:active { color: var(--red); background: var(--red-lt); }
-
-/* ══════════════════════════════════════════
-   DIVIDER / SECTION LABEL
-══════════════════════════════════════════ */
-.divider { height: 1px; background: var(--border); margin: 14px 0; }
-.s-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .09em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: 10px;
-}
-
-/* ══════════════════════════════════════════
-   CHARTS
-══════════════════════════════════════════ */
-.chart-wrap { position: relative; height: 240px; }
-
-/* ══════════════════════════════════════════
-   GOAL
-══════════════════════════════════════════ */
-.goal-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-top: 16px;
-}
-.g-stat {
-  background: var(--bg);
-  border: 1.5px solid var(--border);
-  border-radius: var(--rSm);
-  padding: 12px 8px;
-  text-align: center;
-}
-.g-stat .gs-lbl {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  color: var(--muted);
-  margin-bottom: 5px;
-}
-.g-stat .gs-val {
-  font-family: 'DM Serif Display', serif;
-  font-size: 18px;
-  line-height: 1.1;
-}
-.gs-val.gold  { color: var(--gold); }
-.gs-val.blue  { color: var(--blue); }
-.gs-val.green { color: var(--green); }
-
-.prog-track {
-  height: 10px;
-  background: var(--bg);
-  border: 1.5px solid var(--border);
-  border-radius: 100px;
-  overflow: hidden;
-  margin-top: 16px;
-}
-.prog-fill {
-  height: 100%;
-  border-radius: 100px;
-  background: linear-gradient(90deg, var(--green), var(--gold));
-  transition: width .7s cubic-bezier(.4,0,.2,1);
-}
-.prog-labels {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--muted);
-  margin-top: 6px;
-}
-
-/* ══════════════════════════════════════════
-   EMPTY
-══════════════════════════════════════════ */
-.empty {
-  text-align: center;
-  padding: 28px 16px;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-/* ══════════════════════════════════════════
-   TOAST
-══════════════════════════════════════════ */
-#toast {
-  position: fixed;
-  bottom: calc(var(--tab-h) + 14px + env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%) translateY(10px);
-  background: var(--text);
-  color: #fff;
-  padding: 10px 20px;
-  border-radius: 100px;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: all .25s cubic-bezier(.4,0,.2,1);
-  z-index: 999;
-  box-shadow: 0 4px 20px rgba(0,0,0,.22);
-}
-#toast.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-/* ══════════════════════════════════════════
-   DESKTOP ≥ 600px
-══════════════════════════════════════════ */
-@media (min-width: 600px) {
-  .content-area { padding: 22px 22px 18px; }
-  .sum-card .sc-amt { font-size: 22px; }
-  .bottom-tabs {
-    max-width: 600px;
-    left: 50%;
-    transform: translateX(-50%);
-    border-radius: 16px 16px 0 0;
-    border-left: 1px solid var(--border);
-    border-right: 1px solid var(--border);
-  }
-}
+/* ── REPORT STYLES ── */
+.report-tabs { display:flex; background:var(--surface); border-radius:var(--radius-sm); padding:4px; gap:3px; margin-bottom:13px; box-shadow:var(--shadow); }
+.rtab { flex:1; padding:9px 5px; border:none; background:none; border-radius:8px; font-size:13px; font-weight:600; color:var(--text3); cursor:pointer; transition:all var(--tr); -webkit-tap-highlight-color:transparent; }
+.rtab.active { background:var(--primary); color:#fff; box-shadow:0 2px 8px rgba(99,102,241,.3); }
+.report-hero { border-radius:var(--radius); padding:19px 17px; margin-bottom:11px; color:#fff; position:relative; overflow:hidden; }
+.report-hero::after { content:''; position:absolute; top:-20px; right:-20px; width:95px; height:95px; background:rgba(255,255,255,.07); border-radius:50%; }
+.rh-period { font-size:11px; opacity:.75; font-weight:600; text-transform:uppercase; letter-spacing:.6px; margin-bottom:4px; }
+.rh-balance { font-size:30px; font-weight:900; letter-spacing:-1px; line-height:1; margin-bottom:11px; }
+.rh-row { display:flex; gap:18px; }
+.rh-item { display:flex; flex-direction:column; gap:2px; }
+.rh-item span:first-child { font-size:11px; opacity:.7; }
+.rh-item span:last-child { font-size:12px; font-weight:700; }
+.report-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:11px; }
+.report-stat { background:var(--surface); border-radius:var(--radius-sm); box-shadow:var(--shadow); padding:12px; border:1px solid var(--border); }
+.rs-label { font-size:10px; color:var(--text3); font-weight:600; text-transform:uppercase; letter-spacing:.4px; margin-bottom:4px; }
+.rs-value { font-size:17px; font-weight:800; color:var(--text); letter-spacing:-.3px; }
+.rs-value.pos { color:var(--success); } .rs-value.neg { color:var(--danger); } .rs-value.pri { color:var(--primary); }
+.rs-sub { font-size:11px; color:var(--text3); margin-top:2px; }
+.rep-list { display:flex; flex-direction:column; gap:6px; }
+.rep-item { display:flex; align-items:center; gap:10px; padding:9px 11px; background:var(--surface2); border-radius:var(--radius-sm); border:1px solid var(--border); }
+.rep-name { flex:1; font-size:13px; font-weight:600; color:var(--text); min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rep-date { font-size:11px; color:var(--text3); flex-shrink:0; }
+.rep-amount { font-size:13px; font-weight:700; color:var(--danger); flex-shrink:0; }
 </style>
 </head>
 <body>
+<div id="app">
 
-<!-- ═══════════════════════════════════════
-   TOP NAV
-═══════════════════════════════════════ -->
-<header class="top-nav">
-  <div class="logo">🧾 <em>Şukoo</em> Muhasebe</div>
-  <div class="nav-right">
-    <span class="month-pill" id="monthBadge"></span>
-    <button class="ham-btn" id="hamBtn" aria-label="Menüyü aç" onclick="toggleMenu()">
-      <span class="bar"></span>
-      <span class="bar"></span>
-      <span class="bar"></span>
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <div class="logo-icon">₺</div>
+      FinansPanel
+    </div>
+    <span class="topbar-date" id="topbarDate"></span>
+    <button class="ham-btn" onclick="openDrawer()" aria-label="Menü">
+      <div class="ham-line"></div><div class="ham-line"></div><div class="ham-line"></div>
     </button>
   </div>
-</header>
 
-<!-- ═══════════════════════════════════════
-   OVERLAY
-═══════════════════════════════════════ -->
-<div class="overlay" id="menuOverlay" onclick="closeMenu()"></div>
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
 
-<!-- ═══════════════════════════════════════
-   SLIDE MENU DRAWER
-═══════════════════════════════════════ -->
-<aside class="slide-menu" id="slideMenu" role="navigation" aria-label="Yan menü">
+    <!-- DASHBOARD -->
+    <div class="section active" id="sec-dashboard">
+      <div class="section-header">
+        <div><div class="section-title">Merhaba 👋</div><div class="section-sub" id="dashMonth"></div></div>
+      </div>
+      <div class="balance-card" id="balanceCard">
+        <div class="balance-label">Net Bakiye</div>
+        <div class="balance-amount" id="dashBalance">₺0</div>
+        <div class="balance-row">
+          <div class="balance-item"><span>Toplam Gelir</span><span id="dashIncome">₺0</span></div>
+          <div class="balance-item"><span>Toplam Gider</span><span id="dashExpense">₺0</span></div>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-label">Maaşa Kalan</div><div class="stat-value neutral" id="dashDaysSalary">—</div><div class="stat-sub">gün</div></div>
+        <div class="stat-card"><div class="stat-icon">📊</div><div class="stat-label">Günlük Ort. Gider</div><div class="stat-value" id="dashDailyAvg">₺0</div><div class="stat-sub">bugüne kadar</div></div>
+        <div class="stat-card full">
+          <div class="stat-icon">💰</div>
+          <div class="stat-label">Birikim Oranı</div>
+          <div id="dashSavRate" style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:5px">%0</div>
+          <div class="progress-wrap"><div class="progress-bar" id="dashSavBar" style="width:0%"></div></div>
+          <div class="progress-label"><span>Gider</span><span>Gelir</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Hızlı Özet</div>
+        <div class="info-row"><span class="info-row-label">Sabit Maaş</span><span class="info-row-val" id="sumSalary">₺0</span></div>
+        <div class="info-row"><span class="info-row-label">Ek Gelir (Ben)</span><span class="info-row-val" id="sumPartTime">₺0</span></div>
+        <div class="info-row"><span class="info-row-label">Partner Geliri</span><span class="info-row-val" id="sumPartner">₺0</span></div>
+        <div class="info-row"><span class="info-row-label">Gider Kalemi</span><span class="info-row-val" id="sumExpCount">0</span></div>
+      </div>
+    </div>
 
-  <div class="menu-head">
-    <div class="logo" style="font-size:19px;">🧾 <em>Şukoo</em> Muhasebe</div>
-    <button class="menu-close-btn" onclick="closeMenu()" aria-label="Menüyü kapat">✕</button>
+    <!-- GELİR -->
+    <div class="section" id="sec-income">
+      <div class="section-header"><div><div class="section-title">Gelir Yönetimi</div><div class="section-sub">Tüm alanlar opsiyoneldir</div></div></div>
+      <div class="card">
+        <div class="card-title">Sabit Maaş</div>
+        <div class="form-group"><label class="form-label">Aylık Maaş (₺)</label><input class="form-input" type="number" id="inSalary" placeholder="Örn: 25000" min="0"></div>
+        <div class="form-group"><label class="form-label">Maaş Günü (1–31)</label><input class="form-input" type="number" id="inSalaryDay" placeholder="Örn: 15" min="1" max="31"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Part-Time / Ek Gelir (Ben)</div>
+        <div class="form-group"><label class="form-label">Günlük Kazanç (₺)</label><input class="form-input" type="number" id="inDailyRate" placeholder="Örn: 500" min="0"></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Çalışılan Gün</label><input class="form-input" type="number" id="inWorkedDays" placeholder="18" min="0"></div>
+          <div class="form-group"><label class="form-label">İzinli Gün</label><input class="form-input" type="number" id="inLeaveDays" placeholder="2" min="0"></div>
+        </div>
+        <div style="padding:7px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:13px;color:var(--text2)">Hesaplanan Ek Gelir</span>
+          <span style="font-size:15px;font-weight:800;color:var(--success)" id="calcPartTime">₺0</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Partner Geliri</div>
+        <div class="form-group"><label class="form-label">Günlük Kazanç (₺)</label><input class="form-input" type="number" id="inPartnerRate" placeholder="Örn: 400" min="0"></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Çalışılan Gün</label><input class="form-input" type="number" id="inPartnerDays" placeholder="20" min="0"></div>
+          <div class="form-group"><label class="form-label">İzinli Gün</label><input class="form-input" type="number" id="inPartnerLeave" placeholder="1" min="0"></div>
+        </div>
+        <div style="padding:7px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:13px;color:var(--text2)">Hesaplanan Partner Geliri</span>
+          <span style="font-size:15px;font-weight:800;color:var(--success)" id="calcPartner">₺0</span>
+        </div>
+      </div>
+      <button class="btn btn-success btn-full" onclick="saveIncome()">💾 Geliri Kaydet</button>
+    </div>
+
+    <!-- GİDER -->
+    <div class="section" id="sec-expense">
+      <div class="section-header">
+        <div><div class="section-title">Gider Yönetimi</div><div class="section-sub">Harcamalarını takip et</div></div>
+        <button class="btn btn-primary btn-sm" onclick="openAddExpense()">+ Ekle</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Toplam Gider</div>
+        <div style="font-size:26px;font-weight:900;color:var(--danger);letter-spacing:-.5px" id="expTotal">₺0</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:3px" id="expCount">0 harcama kalemi</div>
+      </div>
+      <div id="expenseListWrap"></div>
+    </div>
+
+    <!-- ANALİZ -->
+    <div class="section" id="sec-analysis">
+      <div class="section-header"><div><div class="section-title">Analiz</div><div class="section-sub">Görselleştirme</div></div></div>
+      <div class="card"><div class="card-title">Gelir vs Gider</div><canvas id="chartPie" height="200"></canvas><div class="chart-legend" id="pieLegend"></div></div>
+      <div class="card"><div class="card-title">Gelir Dağılımı</div><canvas id="chartIncome" height="200"></canvas><div class="chart-legend" id="incomeLegend"></div></div>
+      <div class="card"><div class="card-title">En Büyük Harcamalar</div><canvas id="chartBar" height="185"></canvas></div>
+    </div>
+
+    <!-- HEDEF -->
+    <div class="section" id="sec-goal">
+      <div class="section-header"><div><div class="section-title">Hedef & Tahmin</div><div class="section-sub">Ne zaman ulaşırsın?</div></div></div>
+      <div class="daily-rate-banner">
+        <div><div class="drb-label">Günlük Net Kazanç</div><div class="drb-value" id="drbValue">₺0</div></div>
+        <div class="drb-meta" id="drbMeta">Gelir & gider girin</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Yeni Hedef / Ürün</div>
+        <div class="form-group"><label class="form-label">Ad (opsiyonel)</label><input class="form-input" type="text" id="inGoalName" placeholder="Örn: iPhone, Tatil, Araba…"></div>
+        <div class="form-group"><label class="form-label">Hedef Tutar (₺)</label><input class="form-input" type="number" id="inGoalAmount" placeholder="Örn: 50000" min="0" oninput="liveGoalPreview()"></div>
+        <div id="goalLivePreview" style="display:none">
+          <div class="goal-preview-box">
+            <div class="gpb-row"><span class="gpb-label">Gerekli Süre</span><span class="gpb-val" id="gpbDays">—</span></div>
+            <div class="gpb-row"><span class="gpb-label">Tahmini Tarih</span><span class="gpb-val" id="gpbDate">—</span></div>
+            <div class="gpb-row"><span class="gpb-label">Hafta / Ay</span><span class="gpb-val" id="gpbWM">—</span></div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="saveGoal()">🎯 Listeye Ekle</button>
+      </div>
+      <div id="goalListWrap"></div>
+    </div>
+
+    <!-- BİLANÇO RAPORU -->
+    <div class="section" id="sec-report">
+      <div class="section-header"><div><div class="section-title">Bilanço Raporu</div><div class="section-sub">Dönemsel finansal özet</div></div></div>
+      <div class="report-tabs">
+        <button class="rtab active" onclick="switchReport('weekly',this)">Haftalık</button>
+        <button class="rtab" onclick="switchReport('monthly',this)">Aylık</button>
+        <button class="rtab" onclick="switchReport('yearly',this)">Yıllık</button>
+      </div>
+      <div id="reportContent"></div>
+    </div>
+
+  </div><!-- /main-content -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="navigate('dashboard',this)"><div class="nav-icon">🏠</div><span class="nav-label">Özet</span></button>
+    <button class="nav-btn" onclick="navigate('income',this)"><div class="nav-icon">💵</div><span class="nav-label">Gelir</span></button>
+    <button class="nav-btn" onclick="navigate('expense',this)"><div class="nav-icon">💸</div><span class="nav-label">Gider</span></button>
+    <button class="nav-btn" onclick="navigate('analysis',this)"><div class="nav-icon">📈</div><span class="nav-label">Analiz</span></button>
+    <button class="nav-btn" onclick="navigate('goal',this)"><div class="nav-icon">🎯</div><span class="nav-label">Hedef</span></button>
+    <button class="nav-btn" onclick="navigate('report',this)"><div class="nav-icon">📋</div><span class="nav-label">Rapor</span></button>
+  </nav>
+</div><!-- /app -->
+
+<!-- DRAWER OVERLAY -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+
+<!-- DRAWER -->
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <span class="drawer-title">⚙️ Yönetim</span>
+    <button class="drawer-close" onclick="closeDrawer()">✕</button>
   </div>
+  <div class="drawer-body">
+    <button class="drawer-item" onclick="drawerNav('income')">
+      <div class="drawer-item-icon" style="background:#d1fae5">💵</div>
+      <div><div class="drawer-item-label">Gelir Yönetimi</div><div class="drawer-item-sub">Maaş ve ek gelirler</div></div>
+    </button>
+    <button class="drawer-item" onclick="drawerNav('expense')">
+      <div class="drawer-item-icon" style="background:#fee2e2">💸</div>
+      <div><div class="drawer-item-label">Gider Yönetimi</div><div class="drawer-item-sub">Harcamalar</div></div>
+    </button>
+    <button class="drawer-item" onclick="drawerNav('report')">
+      <div class="drawer-item-icon" style="background:#ede9fe">📋</div>
+      <div><div class="drawer-item-label">Bilanço Raporu</div><div class="drawer-item-sub">Haftalık · Aylık · Yıllık</div></div>
+    </button>
+    <button class="drawer-item" onclick="drawerNav('goal')">
+      <div class="drawer-item-icon" style="background:#fef3c7">🎯</div>
+      <div><div class="drawer-item-label">Hedef & Tahmin</div><div class="drawer-item-sub">Birikim hedefleri</div></div>
+    </button>
+    <div class="drawer-sep"></div>
+    <button class="drawer-item" onclick="exportData()">
+      <div class="drawer-item-icon" style="background:#e0f2fe">📤</div>
+      <div><div class="drawer-item-label">Veriyi Dışa Aktar</div><div class="drawer-item-sub">JSON formatında indir</div></div>
+    </button>
+    <div class="drawer-sep"></div>
+    <button class="drawer-item drawer-danger" onclick="confirmReset()">
+      <div class="drawer-item-icon">🗑</div>
+      <div><div class="drawer-item-label">Tüm Verileri Sıfırla</div><div class="drawer-item-sub" style="color:#fca5a5">Geri alınamaz işlem</div></div>
+    </button>
+  </div>
+</div>
 
-  <!-- Özet -->
-  <div class="menu-summary">
-    <div class="menu-sum-row">
-      <span class="msr-label">Toplam Gelir</span>
-      <span class="msr-val" id="ms-inc" style="color:var(--green)">₺0</span>
-    </div>
-    <div class="menu-sum-row">
-      <span class="msr-label">Toplam Gider</span>
-      <span class="msr-val" id="ms-exp" style="color:var(--red)">₺0</span>
-    </div>
-    <div class="menu-sum-row">
-      <span class="msr-label">Net Birikim</span>
-      <span class="msr-val" id="ms-sav" style="color:var(--blue)">₺0</span>
+<!-- EXPENSE MODAL -->
+<div class="modal-overlay" id="expenseModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">Gider Ekle</div>
+    <div class="form-group"><label class="form-label">Başlık</label><input class="form-input" type="text" id="modalExpName" placeholder="Örn: Market, Kira…"></div>
+    <div class="form-group"><label class="form-label">Tutar (₺)</label><input class="form-input" type="number" id="modalExpAmount" placeholder="Örn: 500" min="0"></div>
+    <div class="form-group"><label class="form-label">Tarih (opsiyonel)</label><input class="form-input" type="date" id="modalExpDate"></div>
+    <input type="hidden" id="modalExpId">
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeExpenseModal()">İptal</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveExpense()">Kaydet</button>
     </div>
   </div>
+</div>
 
-  <div class="menu-section">Sekmeler</div>
-
-  <button class="menu-nav-item active" id="mi-0" onclick="goTab(0);closeMenu()">
-    <span class="mni-icon">🏠</span> Özet
-  </button>
-  <button class="menu-nav-item" id="mi-1" onclick="goTab(1);closeMenu()">
-    <span class="mni-icon">💚</span> Gelir
-  </button>
-  <button class="menu-nav-item" id="mi-2" onclick="goTab(2);closeMenu()">
-    <span class="mni-icon">❤️</span> Gider
-  </button>
-  <button class="menu-nav-item" id="mi-3" onclick="goTab(3);closeMenu()">
-    <span class="mni-icon">📊</span> Grafikler
-  </button>
-  <button class="menu-nav-item" id="mi-4" onclick="goTab(4);closeMenu()">
-    <span class="mni-icon">💍</span> Hedef
-  </button>
-
-  <div class="menu-divider"></div>
-
-  <div class="menu-footer">🧾 Şukoo Muhasebe &nbsp;·&nbsp; Veriler tarayıcınızda saklanır</div>
-</aside>
-
-<!-- ═══════════════════════════════════════
-   CONTENT AREA
-═══════════════════════════════════════ -->
-<main class="content-area">
-
-  <!-- ▸ PAGE 0 — ÖZET ─────────────────── -->
-  <section class="page active" id="page-0">
-
-    <div class="sum-strip">
-      <div class="sum-card inc">
-        <div class="sc-lbl">Gelir</div>
-        <div class="sc-amt" id="sum-inc">₺0</div>
-      </div>
-      <div class="sum-card exp">
-        <div class="sc-lbl">Gider</div>
-        <div class="sc-amt" id="sum-exp">₺0</div>
-      </div>
-      <div class="sum-card sav">
-        <div class="sc-lbl">Birikim</div>
-        <div class="sc-amt" id="sum-sav">₺0</div>
-      </div>
+<!-- CONFIRM RESET MODAL -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="color:var(--danger)">⚠️ Tüm Verileri Sıfırla</div>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:20px;line-height:1.65">Tüm gelir, gider ve hedef bilgileri kalıcı olarak silinecek. Bu işlem geri alınamaz.</p>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeConfirm()">Vazgeç</button>
+      <button class="btn btn-danger" style="flex:1" onclick="doReset()">Evet, Sıfırla</button>
     </div>
+  </div>
+</div>
 
-    <div class="card">
-      <div class="card-hdr">
-        <div class="card-title">💚 Gelirler</div>
-        <button class="btn btn-green btn-sm" onclick="goTab(1)">＋ Ekle</button>
-      </div>
-      <div class="card-body">
-        <div id="dash-incList" class="entry-list"></div>
-      </div>
-    </div>
+<div class="toast" id="toast"></div>
 
-    <div class="card">
-      <div class="card-hdr">
-        <div class="card-title">❤️ Giderler</div>
-        <button class="btn btn-red btn-sm" onclick="goTab(2)">＋ Ekle</button>
-      </div>
-      <div class="card-body">
-        <div id="dash-expList" class="entry-list"></div>
-      </div>
-    </div>
-
-    <div class="card" id="dash-goalCard" style="display:none">
-      <div class="card-hdr">
-        <div class="card-title">💍 <span id="dash-goalName">Hedef</span></div>
-        <button class="btn btn-gold btn-sm" onclick="goTab(4)">Düzenle</button>
-      </div>
-      <div class="card-body">
-        <div class="prog-track">
-          <div class="prog-fill" id="dash-bar" style="width:0%"></div>
-        </div>
-        <div class="prog-labels">
-          <span id="dash-pct" style="font-weight:600">%0</span>
-          <span id="dash-months" style="color:var(--blue);font-weight:600"></span>
-        </div>
-      </div>
-    </div>
-
-  </section>
-
-  <!-- ▸ PAGE 1 — GELİR ───────────────── -->
-  <section class="page" id="page-1">
-
-    <div class="card">
-      <div class="card-hdr"><div class="card-title">💚 Gelir Ekle</div></div>
-      <div class="card-body">
-
-        <div class="field">
-          <span class="flabel">Açıklama / Kişi</span>
-          <input type="text" id="incName" placeholder="örn. Ahmet maaşı">
-        </div>
-
-        <div class="field">
-          <span class="flabel">Gelir Türü</span>
-          <div class="pill-toggle">
-            <button class="active" onclick="setIncType('aylik',this)">Aylık</button>
-            <button onclick="setIncType('gunluk',this)">Günlük</button>
-          </div>
-        </div>
-
-        <div id="inc-aylik" class="cond on">
-          <div class="field">
-            <span class="flabel">Aylık Maaş (₺)</span>
-            <input type="number" id="incMonthly" placeholder="0" inputmode="decimal">
-          </div>
-        </div>
-
-        <div id="inc-gunluk" class="cond">
-          <div class="field-row">
-            <div class="field">
-              <span class="flabel">Günlük Ücret (₺)</span>
-              <input type="number" id="incDaily" placeholder="0" inputmode="decimal">
-            </div>
-            <div class="field">
-              <span class="flabel">İzin Günü</span>
-              <input type="number" id="incLeave" placeholder="0" inputmode="numeric">
-            </div>
-          </div>
-          <div class="field">
-            <span class="flabel">Çalışma Günü</span>
-            <input type="number" id="incWorkDays" placeholder="örn. 22" inputmode="numeric">
-          </div>
-        </div>
-
-        <button class="btn btn-green" onclick="addIncome()">＋ Gelir Ekle</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-hdr"><div class="card-title">Gelir Listesi</div></div>
-      <div class="card-body">
-        <div id="incomeList" class="entry-list"></div>
-      </div>
-    </div>
-
-  </section>
-
-  <!-- ▸ PAGE 2 — GİDER ───────────────── -->
-  <section class="page" id="page-2">
-
-    <div class="card">
-      <div class="card-hdr"><div class="card-title">❤️ Gider Ekle</div></div>
-      <div class="card-body">
-
-        <div class="field">
-          <span class="flabel">Gider Türü</span>
-          <div class="pill-toggle">
-            <button class="active" onclick="setExpType('aylik',this)">Aylık / Tek Seferlik</button>
-            <button onclick="setExpType('gunluk',this)">Günlük Sabit</button>
-          </div>
-        </div>
-
-        <div id="exp-hint" class="cond">
-          <div class="hint">📌 Girilen tutar × 30 olarak aylık toplama eklenir</div>
-        </div>
-
-        <div class="field">
-          <span class="flabel">Açıklama</span>
-          <input type="text" id="expName" placeholder="örn. Kira, Market, Ulaşım…">
-        </div>
-
-        <div class="field">
-          <span class="flabel" id="expAmtLabel">Tutar (₺)</span>
-          <input type="number" id="expAmount" placeholder="0" inputmode="decimal">
-        </div>
-
-        <button class="btn btn-red" onclick="addExpense()">＋ Gider Ekle</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-hdr"><div class="card-title">Gider Listesi</div></div>
-      <div class="card-body">
-        <div id="expenseList" class="entry-list"></div>
-      </div>
-    </div>
-
-  </section>
-
-  <!-- ▸ PAGE 3 — GRAFİKLER ───────────── -->
-  <section class="page" id="page-3">
-
-    <div class="card">
-      <div class="card-hdr"><div class="card-title">📊 Gelir Dağılımı</div></div>
-      <div class="card-body">
-        <div class="chart-wrap"><canvas id="incomeChart"></canvas></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-hdr"><div class="card-title">📊 Gider Dağılımı</div></div>
-      <div class="card-body">
-        <div class="chart-wrap"><canvas id="expenseChart"></canvas></div>
-      </div>
-    </div>
-
-  </section>
-
-  <!-- ▸ PAGE 4 — HEDEF ───────────────── -->
-  <section class="page" id="page-4">
-
-    <div class="card">
-      <div class="card-hdr"><div class="card-title">💍 Birikim Hedefi</div></div>
-      <div class="card-body">
-
-        <div class="field">
-          <span class="flabel">Hedef Adı</span>
-          <input type="text" id="goalName" placeholder="örn. Düğün, Ev, Araba">
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <span class="flabel">Hedef Tutar (₺)</span>
-            <input type="number" id="goalAmount" placeholder="0" inputmode="decimal">
-          </div>
-          <div class="field">
-            <span class="flabel">Mevcut Birikim (₺)</span>
-            <input type="number" id="goalSaved" placeholder="0" inputmode="decimal">
-          </div>
-        </div>
-
-        <button class="btn btn-gold" onclick="saveGoal()">💾 Kaydet &amp; Hesapla</button>
-
-        <div id="goalResult" style="display:none">
-          <div class="divider"></div>
-          <div class="goal-stats">
-            <div class="g-stat">
-              <div class="gs-lbl">Hedef</div>
-              <div class="gs-val gold" id="g-target">₺0</div>
-            </div>
-            <div class="g-stat">
-              <div class="gs-lbl">Kalan</div>
-              <div class="gs-val blue" id="g-remaining">₺0</div>
-            </div>
-            <div class="g-stat">
-              <div class="gs-lbl">Süre</div>
-              <div class="gs-val green" id="g-months">—</div>
-            </div>
-          </div>
-          <div class="prog-track">
-            <div class="prog-fill" id="g-bar" style="width:0%"></div>
-          </div>
-          <div class="prog-labels">
-            <span id="g-pct">%0 tamamlandı</span>
-            <span id="g-name-lbl" style="font-weight:600"></span>
-          </div>
-        </div>
-
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-hdr"><div class="card-title">📈 Bu Ayki Durum</div></div>
-      <div class="card-body">
-        <div id="monthlyStatus" class="entry-list"></div>
-      </div>
-    </div>
-
-  </section>
-
-</main><!-- /content-area -->
-
-<!-- ═══════════════════════════════════════
-   BOTTOM TAB BAR
-═══════════════════════════════════════ -->
-<nav class="bottom-tabs" aria-label="Alt navigasyon">
-  <button class="tab-btn active" id="tab-0" onclick="goTab(0)">
-    <span class="t-icon">🏠</span>
-    <span class="t-label">Özet</span>
-  </button>
-  <button class="tab-btn" id="tab-1" onclick="goTab(1)">
-    <span class="t-icon">💚</span>
-    <span class="t-label">Gelir</span>
-  </button>
-  <button class="tab-btn" id="tab-2" onclick="goTab(2)">
-    <span class="t-icon">❤️</span>
-    <span class="t-label">Gider</span>
-  </button>
-  <button class="tab-btn" id="tab-3" onclick="goTab(3)">
-    <span class="t-icon">📊</span>
-    <span class="t-label">Grafik</span>
-  </button>
-  <button class="tab-btn" id="tab-4" onclick="goTab(4)">
-    <span class="t-icon">💍</span>
-    <span class="t-label">Hedef</span>
-  </button>
-</nav>
-
-<!-- TOAST -->
-<div id="toast"></div>
-
-<!-- ═══════════════════════════════════════
-   JAVASCRIPT
-═══════════════════════════════════════ -->
 <script>
-'use strict';
+// ══════════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════════
+const KEYS={income:'fp_income',expenses:'fp_expenses',goals:'fp_goals'};
+function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 
-/* ── Storage ────────────────────────── */
-const LS = {
-  get: k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } },
-  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
-};
+let income  =load(KEYS.income,  {salary:0,salaryDay:15,dailyRate:0,workedDays:0,leaveDays:0,partnerRate:0,partnerDays:0,partnerLeave:0});
+let expenses=load(KEYS.expenses,[]);
+let goals   =load(KEYS.goals,   []);
 
-let incomes  = LS.get('sukoo_incomes')  || [];
-let expenses = LS.get('sukoo_expenses') || [];
-let goal     = LS.get('sukoo_goal')     || null;
+// ══════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════
+const num=v=>{const n=parseFloat(v);return isNaN(n)||n<0?0:n};
+const fmt=v=>'₺'+num(v).toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:2});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
-let incType = 'aylik';
-let expType = 'aylik';
-let chartInc = null, chartExp = null;
-let activeTab = 0;
+function calcPartTime(){return Math.max(0,num(income.workedDays)-num(income.leaveDays))*num(income.dailyRate)}
+function calcPartner() {return Math.max(0,num(income.partnerDays)-num(income.partnerLeave))*num(income.partnerRate)}
+function totalIncome()  {return num(income.salary)+calcPartTime()+calcPartner()}
+function totalExpenses(){return expenses.reduce((s,e)=>s+num(e.amount),0)}
+function netBalance()   {return totalIncome()-totalExpenses()}
+function dailyAvgExp()  {const d=new Date().getDate();return d>0?totalExpenses()/d:0}
+function dailyNetEarn() {return (totalIncome()/30)-dailyAvgExp()}
 
-/* ════════════════════════════════════════
-   NAVIGATION — TABS
-════════════════════════════════════════ */
-function goTab(n) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.menu-nav-item').forEach(m => m.classList.remove('active'));
+function daysToSalary(){
+  const today=new Date();
+  const sd=Math.max(1,Math.min(31,num(income.salaryDay)||15));
+  let dt=new Date(today.getFullYear(),today.getMonth(),sd);
+  if(dt<=today)dt=new Date(today.getFullYear(),today.getMonth()+1,sd);
+  return Math.ceil((dt-today)/864e5);
+}
+function savingsRate(){const i=totalIncome();if(i<=0)return 0;return Math.max(0,Math.min(100,(netBalance()/i)*100))}
 
-  document.getElementById('page-' + n).classList.add('active');
-  document.getElementById('tab-'  + n).classList.add('active');
-  document.getElementById('mi-'   + n).classList.add('active');
+const EMOJI_MAP=[['kira','🏠'],['market','🛒'],['gıda','🛒'],['yemek','🛒'],['fatura','⚡'],['elektrik','⚡'],['su','⚡'],['gaz','⚡'],['benzin','🚗'],['ulaşım','🚗'],['otobüs','🚗'],['taksi','🚗'],['sağlık','💊'],['ilaç','💊'],['doktor','💊'],['eğlence','🎬'],['sinema','🎬'],['restoran','🎬'],['giyim','👕'],['kıyafet','👕'],['ayakkabı','👕'],['telefon','📱'],['internet','📱']];
+function getEmoji(name){if(!name)return'💳';const n=name.toLowerCase();for(const[k,e]of EMOJI_MAP)if(n.includes(k))return e;return'💳'}
 
-  activeTab = n;
-  if (n === 3) renderCharts();     // rebuild charts when tab is visible
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+// ══════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════
+let currentPage='dashboard';
+function navigate(page,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+page).classList.add('active');
+  if(btn)btn.classList.add('active');
+  else document.querySelectorAll('.nav-btn').forEach(b=>{if((b.getAttribute('onclick')||'').includes("'"+page+"'"))b.classList.add('active')});
+  currentPage=page;
+  if(page==='dashboard')renderDashboard();
+  if(page==='income')   renderIncomeForm();
+  if(page==='expense')  renderExpenseList();
+  if(page==='analysis') {renderExpenseList();setTimeout(renderCharts,60)}
+  if(page==='goal')     renderGoal();
+  if(page==='report')   renderReport();
 }
 
-/* ════════════════════════════════════════
-   HAMBURGER / MENU
-════════════════════════════════════════ */
-function toggleMenu() {
-  const open = document.getElementById('slideMenu').classList.contains('open');
-  open ? closeMenu() : openMenu();
+// ══════════════════════════════════════════
+//  DRAWER
+// ══════════════════════════════════════════
+function openDrawer(){document.getElementById('drawer').classList.add('open');document.getElementById('drawerOverlay').classList.add('open')}
+function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('drawerOverlay').classList.remove('open')}
+function drawerNav(page){closeDrawer();setTimeout(()=>navigate(page,null),240)}
+
+// ══════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════
+function renderDashboard(){
+  const inc=totalIncome(),exp=totalExpenses(),net=netBalance();
+  document.getElementById('dashBalance').textContent=fmt(net);
+  document.getElementById('dashIncome').textContent=fmt(inc);
+  document.getElementById('dashExpense').textContent=fmt(exp);
+  document.getElementById('dashDaysSalary').textContent=income.salaryDay?daysToSalary():'—';
+  document.getElementById('dashDailyAvg').textContent=fmt(dailyAvgExp());
+  const sr=savingsRate();
+  document.getElementById('dashSavRate').textContent='%'+sr.toFixed(1);
+  const bar=document.getElementById('dashSavBar');
+  bar.style.width=sr+'%';
+  bar.className='progress-bar'+(sr>=30?' success':sr>0?'':' danger');
+  document.getElementById('sumSalary').textContent=fmt(income.salary);
+  document.getElementById('sumPartTime').textContent=fmt(calcPartTime());
+  document.getElementById('sumPartner').textContent=fmt(calcPartner());
+  document.getElementById('sumExpCount').textContent=expenses.length+' kalem';
+  document.getElementById('balanceCard').style.background=net>=0?'linear-gradient(135deg,#6366f1,#4f46e5)':'linear-gradient(135deg,#ef4444,#dc2626)';
 }
 
-function openMenu() {
-  document.getElementById('slideMenu').classList.add('open');
-  document.getElementById('menuOverlay').classList.add('open');
-  document.getElementById('hamBtn').classList.add('open');
-  document.body.style.overflow = 'hidden';
+// ══════════════════════════════════════════
+//  INCOME
+// ══════════════════════════════════════════
+const incMap={inSalary:'salary',inSalaryDay:'salaryDay',inDailyRate:'dailyRate',inWorkedDays:'workedDays',inLeaveDays:'leaveDays',inPartnerRate:'partnerRate',inPartnerDays:'partnerDays',inPartnerLeave:'partnerLeave'};
+function renderIncomeForm(){
+  Object.entries(incMap).forEach(([id,key])=>{document.getElementById(id).value=income[key]||''});
+  updateCalcLabels();
+}
+function updateCalcLabels(){
+  ['dailyRate','workedDays','leaveDays','partnerRate','partnerDays','partnerLeave'].forEach(k=>{
+    const id='in'+k.charAt(0).toUpperCase()+k.slice(1);
+    income[k]=num(document.getElementById(id).value);
+  });
+  document.getElementById('calcPartTime').textContent=fmt(calcPartTime());
+  document.getElementById('calcPartner').textContent=fmt(calcPartner());
+}
+document.querySelectorAll('#sec-income .form-input').forEach(el=>el.addEventListener('input',updateCalcLabels));
+function saveIncome(){
+  Object.entries(incMap).forEach(([id,key])=>{income[key]=num(document.getElementById(id).value)});
+  if(!income.salaryDay)income.salaryDay=15;
+  save(KEYS.income,income);
+  updateCalcLabels();
+  showToast('✅ Gelir bilgileri kaydedildi');
 }
 
-function closeMenu() {
-  document.getElementById('slideMenu').classList.remove('open');
-  document.getElementById('menuOverlay').classList.remove('open');
-  document.getElementById('hamBtn').classList.remove('open');
-  document.body.style.overflow = '';
+// ══════════════════════════════════════════
+//  EXPENSES
+// ══════════════════════════════════════════
+let editingExpId=null;
+function renderExpenseList(){
+  const total=totalExpenses();
+  const cE=document.getElementById('expCount'),tE=document.getElementById('expTotal');
+  if(cE)cE.textContent=expenses.length+' harcama kalemi';
+  if(tE)tE.textContent=fmt(total);
+  const wrap=document.getElementById('expenseListWrap');if(!wrap)return;
+  if(expenses.length===0){wrap.innerHTML=`<div class="empty-state"><div class="empty-icon">💸</div><div>Henüz gider eklenmedi</div></div>`;return}
+  const sorted=[...expenses].sort((a,b)=>a.date&&b.date?new Date(b.date)-new Date(a.date):0);
+  wrap.innerHTML=`<div class="card" style="padding:12px"><div class="expense-list">`+sorted.map(e=>{
+    const dt=e.date?new Date(e.date+'T00:00:00').toLocaleDateString('tr-TR'):'';
+    return `<div class="expense-item">
+      <div class="expense-icon">${getEmoji(e.name)}</div>
+      <div class="expense-info"><div class="expense-name">${esc(e.name||'Gider')}</div>${dt?`<div class="expense-date">${dt}</div>`:''}</div>
+      <div class="expense-amount">${fmt(e.amount)}</div>
+      <div class="expense-actions">
+        <button class="icon-btn icon-btn-edit" onclick="openEditExpense('${e.id}')">✏️</button>
+        <button class="icon-btn icon-btn-delete" onclick="deleteExpense('${e.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('')+`</div></div>`;
 }
-
-document.addEventListener('keydown', e => e.key === 'Escape' && closeMenu());
-
-/* ════════════════════════════════════════
-   INCOME TOGGLE
-════════════════════════════════════════ */
-function setIncType(type, btn) {
-  incType = type;
-  btn.closest('.pill-toggle').querySelectorAll('button').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('inc-aylik').classList.toggle('on', type === 'aylik');
-  document.getElementById('inc-gunluk').classList.toggle('on', type === 'gunluk');
+function openAddExpense(){
+  editingExpId=null;
+  document.getElementById('modalTitle').textContent='Gider Ekle';
+  ['modalExpName','modalExpAmount','modalExpId'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('modalExpDate').value=new Date().toISOString().split('T')[0];
+  document.getElementById('expenseModal').classList.add('show');
 }
-
-/* ════════════════════════════════════════
-   EXPENSE TOGGLE
-════════════════════════════════════════ */
-function setExpType(type, btn) {
-  expType = type;
-  btn.closest('.pill-toggle').querySelectorAll('button').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('exp-hint').classList.toggle('on', type === 'gunluk');
-  document.getElementById('expAmtLabel').textContent = type === 'gunluk' ? 'Günlük Tutar (₺)' : 'Tutar (₺)';
+function openEditExpense(id){
+  const e=expenses.find(x=>x.id===id);if(!e)return;
+  editingExpId=id;
+  document.getElementById('modalTitle').textContent='Gideri Düzenle';
+  document.getElementById('modalExpName').value=e.name||'';
+  document.getElementById('modalExpAmount').value=e.amount||'';
+  document.getElementById('modalExpDate').value=e.date||'';
+  document.getElementById('expenseModal').classList.add('show');
 }
-
-/* ════════════════════════════════════════
-   ADD INCOME
-════════════════════════════════════════ */
-function addIncome() {
-  const name = val('incName');
-  if (!name) return toast('Açıklama girin.');
-
-  let amount = 0, meta = '';
-
-  if (incType === 'aylik') {
-    amount = num('incMonthly');
-    if (!amount) return toast('Tutar girin.');
-    meta = 'Aylık maaş';
+function closeExpenseModal(){document.getElementById('expenseModal').classList.remove('show');editingExpId=null}
+document.getElementById('expenseModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeExpenseModal()});
+function saveExpense(){
+  const name=document.getElementById('modalExpName').value.trim();
+  const amount=num(document.getElementById('modalExpAmount').value);
+  const date=document.getElementById('modalExpDate').value;
+  if(editingExpId){
+    const i=expenses.findIndex(x=>x.id===editingExpId);
+    if(i!==-1)expenses[i]={...expenses[i],name:name||'Gider',amount,date};
+    showToast('✅ Gider güncellendi');
   } else {
-    const daily    = num('incDaily');
-    const leave    = num('incLeave') || 0;
-    const workDays = num('incWorkDays');
-    if (!daily)    return toast('Günlük ücret girin.');
-    if (!workDays) return toast('Çalışma günü girin.');
-    amount = daily * workDays;
-    meta   = `${fmt(daily)}/gün × ${workDays} gün${leave ? ` (${leave} gün izin)` : ''}`;
+    expenses.push({id:uid(),name:name||'Gider',amount,date});
+    showToast('✅ Gider eklendi');
   }
-
-  incomes.push({ id: Date.now(), name, amount, type: incType, meta });
-  LS.set('sukoo_incomes', incomes);
-  ['incName','incMonthly','incDaily','incLeave','incWorkDays'].forEach(id => { document.getElementById(id).value = ''; });
-  render();
-  toast('Gelir eklendi ✓');
+  save(KEYS.expenses,expenses);closeExpenseModal();renderExpenseList();editingExpId=null;
+}
+function deleteExpense(id){
+  expenses=expenses.filter(e=>e.id!==id);
+  save(KEYS.expenses,expenses);renderExpenseList();showToast('🗑 Gider silindi');
 }
 
-/* ════════════════════════════════════════
-   ADD EXPENSE
-════════════════════════════════════════ */
-function addExpense() {
-  const name = val('expName');
-  const raw  = num('expAmount');
-  if (!name) return toast('Açıklama girin.');
-  if (!raw)  return toast('Tutar girin.');
+// ══════════════════════════════════════════
+//  CHARTS
+// ══════════════════════════════════════════
+const PALETTE=['#6366f1','#10b981','#f59e0b','#ef4444','#3b82f6','#8b5cf6','#ec4899','#14b8a6'];
+function renderCharts(){renderPieChart();renderIncomeChart();renderBarChart()}
 
-  const isDaily = expType === 'gunluk';
-  const amount  = isDaily ? raw * 30 : raw;
-
-  expenses.push({ id: Date.now(), name, amount, daily: isDaily, dailyAmt: isDaily ? raw : null });
-  LS.set('sukoo_expenses', expenses);
-  document.getElementById('expName').value   = '';
-  document.getElementById('expAmount').value = '';
-  render();
-  toast('Gider eklendi ✓');
+function drawDonut(canvas,segs,cy,r){
+  const ctx=canvas.getContext('2d');const dpr=window.devicePixelRatio||1;
+  const W=canvas.offsetWidth;const H=canvas.height/dpr;
+  canvas.width=W*dpr;canvas.height=H*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);
+  const cx=W/2;const total=segs.reduce((s,g)=>s+g.value,0);
+  if(total<=0){ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#9ca3af';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('Veri yok',cx,cy+5);return}
+  let angle=-Math.PI/2;
+  segs.forEach(seg=>{
+    const sl=(seg.value/total)*Math.PI*2;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,angle,angle+sl);ctx.closePath();
+    ctx.fillStyle=seg.color;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+    if(sl>0.22){const la=angle+sl/2;ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.round(seg.value/total*100)+'%',cx+Math.cos(la)*r*.65,cy+Math.sin(la)*r*.65)}
+    angle+=sl;
+  });
+  ctx.beginPath();ctx.arc(cx,cy,r*.42,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
 }
 
-/* ════════════════════════════════════════
-   DELETE
-════════════════════════════════════════ */
-function deleteIncome(id) {
-  if (!confirm('Bu geliri silmek istediğinize emin misiniz?')) return;
-  incomes = incomes.filter(i => i.id !== id);
-  LS.set('sukoo_incomes', incomes);
-  render();
-  toast('Gelir silindi');
+function renderPieChart(){
+  const c=document.getElementById('chartPie');if(!c)return;
+  const segs=[];const i=totalIncome(),e=totalExpenses();
+  if(i>0)segs.push({value:i,color:'#6366f1',label:'Gelir'});
+  if(e>0)segs.push({value:e,color:'#ef4444',label:'Gider'});
+  drawDonut(c,segs,100,85);
+  document.getElementById('pieLegend').innerHTML=segs.map(s=>`<div class="legend-item"><div class="legend-dot" style="background:${s.color}"></div>${s.label}: ${fmt(s.value)}</div>`).join('');
 }
-
-function deleteExpense(id) {
-  if (!confirm('Bu gideri silmek istediğinize emin misiniz?')) return;
-  expenses = expenses.filter(e => e.id !== id);
-  LS.set('sukoo_expenses', expenses);
-  render();
-  toast('Gider silindi');
+function renderIncomeChart(){
+  const c=document.getElementById('chartIncome');if(!c)return;
+  const segs=[];const s=num(income.salary),p=calcPartTime(),q=calcPartner();
+  if(s>0)segs.push({value:s,color:'#6366f1',label:'Maaş'});
+  if(p>0)segs.push({value:p,color:'#10b981',label:'Part-Time'});
+  if(q>0)segs.push({value:q,color:'#f59e0b',label:'Partner'});
+  drawDonut(c,segs,100,85);
+  document.getElementById('incomeLegend').innerHTML=segs.map(s=>`<div class="legend-item"><div class="legend-dot" style="background:${s.color}"></div>${s.label}: ${fmt(s.value)}</div>`).join('');
 }
-
-/* ════════════════════════════════════════
-   SAVE GOAL
-════════════════════════════════════════ */
-function saveGoal() {
-  const name   = val('goalName') || 'Hedef';
-  const target = num('goalAmount');
-  const saved  = num('goalSaved') || 0;
-  if (!target) return toast('Hedef tutarı girin.');
-  goal = { name, target, saved };
-  LS.set('sukoo_goal', goal);
-  render();
-  toast('Hedef kaydedildi 🎯');
-}
-
-/* ════════════════════════════════════════
-   RENDER
-════════════════════════════════════════ */
-function render() {
-  const totalInc = incomes.reduce((s, i) => s + i.amount, 0);
-  const totalExp = expenses.reduce((s, e) => s + e.amount, 0);
-  const net      = totalInc - totalExp;
-
-  renderSummary(totalInc, totalExp, net);
-  renderDashLists();
-  renderIncomePage();
-  renderExpensePage();
-  renderGoal(net);
-  renderMonthlyStatus(totalInc, totalExp, net);
-  if (activeTab === 3) renderCharts();
-}
-
-/* ── Summary ─────────────────────────── */
-function renderSummary(inc, exp, net) {
-  set('sum-inc', fmt(inc));
-  set('sum-exp', fmt(exp));
-
-  const savEl = document.getElementById('sum-sav');
-  savEl.textContent = fmt(Math.abs(net));
-  savEl.style.color = net < 0 ? 'var(--red)' : 'var(--blue)';
-
-  // Drawer mini-summary
-  set('ms-inc', fmt(inc));
-  set('ms-exp', fmt(exp));
-  const msSav = document.getElementById('ms-sav');
-  msSav.textContent = fmt(Math.abs(net));
-  msSav.style.color = net < 0 ? 'var(--red)' : 'var(--blue)';
-}
-
-/* ── HTML builders ───────────────────── */
-function incHTML(i, withDel) {
-  return `<div class="entry-item">
-    <div class="e-dot" style="background:var(--green)"></div>
-    <div class="e-info">
-      <div class="e-name">${esc(i.name)}</div>
-      <div class="e-meta">${esc(i.meta || '')}</div>
-    </div>
-    <div class="e-right">
-      <div class="e-amount" style="color:var(--green)">${fmt(i.amount)}</div>
-      <span class="e-tag ${i.type==='gunluk'?'tag-d':'tag-m'}">${i.type==='gunluk'?'Günlük':'Aylık'}</span>
-    </div>
-    ${withDel ? `<button class="del-btn" onclick="deleteIncome(${i.id})" aria-label="Sil">✕</button>` : ''}
-  </div>`;
-}
-
-function expHTML(e, withDel) {
-  return `<div class="entry-item">
-    <div class="e-dot" style="background:var(--red)"></div>
-    <div class="e-info">
-      <div class="e-name">${esc(e.name)}</div>
-      <div class="e-meta">${e.daily ? `${fmt(e.dailyAmt)}/gün × 30` : 'Aylık / Tek seferlik'}</div>
-    </div>
-    <div class="e-right">
-      <div class="e-amount" style="color:var(--red)">${fmt(e.amount)}</div>
-      ${e.daily ? '<span class="e-tag tag-gd">Günlük</span>' : ''}
-    </div>
-    ${withDel ? `<button class="del-btn" onclick="deleteExpense(${e.id})" aria-label="Sil">✕</button>` : ''}
-  </div>`;
-}
-
-/* ── Dashboard lists (no delete btns) ── */
-function renderDashLists() {
-  const dInc = document.getElementById('dash-incList');
-  dInc.innerHTML = incomes.length
-    ? incomes.map(i => incHTML(i, false)).join('')
-    : '<div class="empty">Henüz gelir eklenmedi</div>';
-
-  const dExp = document.getElementById('dash-expList');
-  dExp.innerHTML = expenses.length
-    ? expenses.map(e => expHTML(e, false)).join('')
-    : '<div class="empty">Henüz gider eklenmedi</div>';
-}
-
-/* ── Income page ─────────────────────── */
-function renderIncomePage() {
-  const el = document.getElementById('incomeList');
-  el.innerHTML = incomes.length
-    ? incomes.map(i => incHTML(i, true)).join('')
-    : '<div class="empty">Gelir eklenmedi</div>';
-}
-
-/* ── Expense page ────────────────────── */
-function renderExpensePage() {
-  const el = document.getElementById('expenseList');
-  el.innerHTML = expenses.length
-    ? expenses.map(e => expHTML(e, true)).join('')
-    : '<div class="empty">Gider eklenmedi</div>';
-}
-
-/* ── Goal ────────────────────────────── */
-function renderGoal(net) {
-  const dashCard = document.getElementById('dash-goalCard');
-
-  if (!goal) { dashCard.style.display = 'none'; return; }
-
-  // Restore form values
-  document.getElementById('goalName').value   = goal.name;
-  document.getElementById('goalAmount').value = goal.target;
-  document.getElementById('goalSaved').value  = goal.saved;
-
-  const remaining = Math.max(0, goal.target - goal.saved);
-  const pct       = Math.min(100, goal.target > 0 ? (goal.saved / goal.target) * 100 : 0);
-
-  let monthsText = '—';
-  if (net > 0 && remaining > 0)     monthsText = Math.ceil(remaining / net) + ' ay';
-  else if (remaining === 0)         monthsText = '🎉 Tamamlandı!';
-  else if (net <= 0 && remaining > 0) monthsText = 'Birikim yok';
-
-  // Goal page
-  document.getElementById('goalResult').style.display = 'block';
-  set('g-target',    fmt(goal.target));
-  set('g-remaining', fmt(remaining));
-  set('g-months',    monthsText);
-  document.getElementById('g-bar').style.width = pct.toFixed(1) + '%';
-  set('g-pct',      `%${pct.toFixed(0)} tamamlandı`);
-  set('g-name-lbl', goal.name);
-
-  // Dashboard mini
-  dashCard.style.display = 'block';
-  set('dash-goalName', goal.name);
-  document.getElementById('dash-bar').style.width = pct.toFixed(1) + '%';
-  set('dash-pct',    '%' + pct.toFixed(0));
-  set('dash-months', monthsText);
-}
-
-/* ── Monthly status ──────────────────── */
-function renderMonthlyStatus(inc, exp, net) {
-  const rows = [
-    { label: 'Aylık Gelir',   val: fmt(inc),         color: 'var(--green)' },
-    { label: 'Aylık Gider',   val: fmt(exp),         color: 'var(--red)'   },
-    { label: 'Aylık Birikim', val: fmt(Math.abs(net)), color: net < 0 ? 'var(--red)' : 'var(--blue)' },
-  ];
-  document.getElementById('monthlyStatus').innerHTML = rows.map(r => `
-    <div class="entry-item" style="justify-content:space-between">
-      <span style="font-weight:500;color:var(--text2)">${r.label}</span>
-      <span style="font-weight:700;color:${r.color}">${r.val}</span>
-    </div>`).join('');
-}
-
-/* ── Charts ──────────────────────────── */
-const PALETTE = [
-  '#1f8f5f','#2e5ec8','#b07c0a','#c03838',
-  '#7a4fcf','#d96e2a','#38a0b0','#c4527e',
-  '#5a9c2a','#a0702a',
-];
-
-function buildDonut(canvasId, labels, data, existing) {
-  if (existing) existing.destroy();
-  const ctx = document.getElementById(canvasId).getContext('2d');
-  if (!data.length) {
-    return new Chart(ctx, {
-      type: 'doughnut',
-      data: { labels: ['Veri yok'], datasets: [{ data: [1], backgroundColor: ['#e6e3dc'] }] },
-      options: { cutout: '68%', plugins: { legend: { display: false }, tooltip: { enabled: false } } },
-    });
-  }
-  return new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels,
-      datasets: [{
-        data,
-        backgroundColor: PALETTE.slice(0, data.length),
-        borderWidth: 2,
-        borderColor: '#fff',
-        hoverOffset: 8,
-      }],
-    },
-    options: {
-      cutout: '68%',
-      animation: { duration: 500 },
-      plugins: {
-        legend: {
-          position: 'bottom',
-          labels: { font: { family: 'DM Sans', size: 11 }, color: '#4a4742', boxWidth: 12, padding: 14 },
-        },
-        tooltip: { callbacks: { label: c => ' ' + fmt(c.parsed) } },
-      },
-    },
+function renderBarChart(){
+  const c=document.getElementById('chartBar');if(!c)return;
+  const ctx=c.getContext('2d');const dpr=window.devicePixelRatio||1;
+  const W=c.offsetWidth;const H=185;
+  c.width=W*dpr;c.height=H*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);
+  if(!expenses.length){ctx.fillStyle='#9ca3af';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('Gider verisi yok',W/2,H/2);return}
+  const sorted=[...expenses].sort((a,b)=>num(b.amount)-num(a.amount)).slice(0,7);
+  const maxV=Math.max(...sorted.map(e=>num(e.amount)));
+  const n=sorted.length,pad=12,tP=12,bP=32,bW=Math.floor((W-pad*2)/n)-5,cH=H-tP-bP;
+  sorted.forEach((e,i)=>{
+    const val=num(e.amount);const bH=maxV>0?(val/maxV)*cH:0;
+    const x=pad+i*((W-pad*2)/n)+2;const y=tP+cH-bH;
+    ctx.fillStyle=PALETTE[i%PALETTE.length];
+    const br=5;ctx.beginPath();ctx.moveTo(x+br,y);ctx.lineTo(x+bW-br,y);ctx.quadraticCurveTo(x+bW,y,x+bW,y+br);ctx.lineTo(x+bW,tP+cH);ctx.lineTo(x,tP+cH);ctx.lineTo(x,y+br);ctx.quadraticCurveTo(x,y,x+br,y);ctx.closePath();ctx.fill();
+    if(bH>18){ctx.fillStyle='#fff';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText(fmt(val),x+bW/2,y+13)}
+    ctx.fillStyle='#6b7280';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText((e.name||'Gider').substring(0,6),x+bW/2,H-17);
   });
 }
 
-function renderCharts() {
-  chartInc = buildDonut('incomeChart',  incomes.map(i => i.name),  incomes.map(i => i.amount),  chartInc);
-  chartExp = buildDonut('expenseChart', expenses.map(e => e.name), expenses.map(e => e.amount), chartExp);
+// ══════════════════════════════════════════
+//  GOAL
+// ══════════════════════════════════════════
+function calcGoalBreakdown(target){
+  const dne=dailyNetEarn();const cur=Math.max(0,netBalance());const rem=Math.max(0,target-cur);
+  const r={target,cur,rem,dne,days:null,weeks:null,months:null,eta:null,pct:0,ok:false,note:''};
+  if(target<=0)return r;
+  r.pct=Math.min(100,Math.round((cur/target)*100));
+  if(dne<=0){r.note=dne===0?'Günlük kazanç gidere eşit — tasarruf yapılamıyor.':'Giderler geliri aşıyor. Tasarruf sağlanamıyor.';return r}
+  r.ok=true;r.days=Math.ceil(rem/dne);r.weeks=(r.days/7).toFixed(1);r.months=(r.days/30).toFixed(1);
+  const dt=new Date();dt.setDate(dt.getDate()+r.days);
+  r.eta=dt.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
+  r.note=`Günlük ${fmt(dne)} × ${r.days} gün`;
+  return r;
+}
+function renderGoal(){
+  document.getElementById('inGoalAmount').value='';
+  document.getElementById('inGoalName').value='';
+  document.getElementById('goalLivePreview').style.display='none';
+  updateDRB();renderGoalList();
+}
+function updateDRB(){
+  const dne=dailyNetEarn();const el=document.getElementById('drbValue');const meta=document.getElementById('drbMeta');if(!el)return;
+  el.textContent=fmt(Math.abs(dne));el.style.color=dne>=0?'#6ee7b7':'#fca5a5';
+  const inc=totalIncome();
+  if(!inc&&!totalExpenses())meta.innerHTML='Gelir & gider<br>bilgisi girilmedi';
+  else if(dne<=0)meta.innerHTML='<span style="color:#fca5a5">⚠️ Gider geliri aşıyor</span>';
+  else meta.innerHTML=`Gelir/gün: ${fmt(inc/30)}<br>Gider/gün: ${fmt(dailyAvgExp())}`;
+}
+function liveGoalPreview(){
+  const amt=num(document.getElementById('inGoalAmount').value);
+  const pv=document.getElementById('goalLivePreview');
+  if(!amt){pv.style.display='none';return}
+  const b=calcGoalBreakdown(amt);pv.style.display='block';
+  document.getElementById('gpbDays').textContent=b.ok?b.days+' gün':'—';
+  document.getElementById('gpbDate').textContent=b.ok?b.eta:'Hesaplanamıyor';
+  document.getElementById('gpbWM').textContent=b.ok?b.weeks+' hafta · '+b.months+' ay':'—';
+}
+function saveGoal(){
+  const amt=num(document.getElementById('inGoalAmount').value);
+  const name=document.getElementById('inGoalName').value.trim();
+  if(!amt){showToast('⚠️ Tutar gir');return}
+  goals.push({id:uid(),name:name||'Hedef',amount:amt});
+  save(KEYS.goals,goals);
+  document.getElementById('inGoalAmount').value='';document.getElementById('inGoalName').value='';
+  document.getElementById('goalLivePreview').style.display='none';
+  renderGoalList();showToast('🎯 Hedef eklendi');
+}
+function deleteGoal(id){goals=goals.filter(g=>g.id!==id);save(KEYS.goals,goals);renderGoalList();showToast('🗑 Hedef silindi')}
+function renderGoalList(){
+  updateDRB();const wrap=document.getElementById('goalListWrap');if(!wrap)return;
+  if(!goals.length){wrap.innerHTML=`<div class="empty-state"><div class="empty-icon">🎯</div><div>Henüz hedef eklenmedi</div></div>`;return}
+  wrap.innerHTML=goals.map(g=>{
+    const b=calcGoalBreakdown(g.amount);
+    const pCol=b.pct>=100?'var(--success)':b.pct>=50?'var(--primary)':b.pct>=20?'var(--warning)':'var(--danger)';
+    let dCls='hl',dTxt='—',eTxt='—',wmTxt='—',fTxt='',warn='';
+    if(!b.ok){dCls='neg';dTxt='∞';warn=`<div class="warn-banner">⚠️ ${b.note}</div>`}
+    else{dTxt=b.days+' gün';eTxt=b.eta;wmTxt=b.weeks+' hf · '+b.months+' ay';fTxt=b.note;if(b.days>365)dCls='wrn';else if(b.days<=30)dCls='pos'}
+    const remHtml=b.rem>0?`<div class="goal-stat"><div class="goal-stat-label">Kalan</div><div class="goal-stat-val">${fmt(b.rem)}</div><div class="goal-stat-sub">bakiye hariç</div></div>`:`<div class="goal-stat"><div class="goal-stat-label">Kalan</div><div class="goal-stat-val pos">Tamam ✓</div></div>`;
+    return `<div class="goal-item">
+      <div class="goal-item-header">
+        <div><div class="goal-item-name">${esc(g.name)}</div><div class="goal-item-amount">${fmt(g.amount)}</div></div>
+        <button class="goal-item-delete" onclick="deleteGoal('${g.id}')">✕</button>
+      </div>
+      ${warn}
+      <div class="goal-stat-grid">
+        <div class="goal-stat"><div class="goal-stat-label">Gerekli Süre</div><div class="goal-stat-val ${dCls}">${dTxt}</div>${fTxt?`<div class="goal-stat-sub">${fTxt}</div>`:''}</div>
+        <div class="goal-stat"><div class="goal-stat-label">Tahmini Tarih</div><div class="goal-stat-val" style="font-size:12px;font-weight:700;color:var(--text)">${eTxt}</div><div class="goal-stat-sub">${wmTxt}</div></div>
+        <div class="goal-stat"><div class="goal-stat-label">Mevcut Birikim</div><div class="goal-stat-val pos">${fmt(b.cur)}</div></div>
+        ${remHtml}
+      </div>
+      <div class="milestone-row">
+        <span class="milestone-label">İlerleme</span>
+        <div class="milestone-track"><div class="milestone-fill" style="width:${b.pct}%;background:${pCol}"></div></div>
+        <span class="milestone-pct">%${b.pct}</span>
+      </div>
+    </div>`;
+  }).join('');
 }
 
-/* ════════════════════════════════════════
-   UTILS
-════════════════════════════════════════ */
-function val(id)  { return document.getElementById(id).value.trim(); }
-function num(id)  { return parseFloat(document.getElementById(id).value) || 0; }
-function set(id, v) { document.getElementById(id).textContent = v; }
-function fmt(n)   { return '₺' + (n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
-function esc(s)   { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+// ══════════════════════════════════════════
+//  REPORT
+// ══════════════════════════════════════════
+let reportPeriod='weekly';
+function switchReport(p,btn){
+  reportPeriod=p;
+  document.querySelectorAll('.rtab').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  renderReport();
+}
 
+function getReportWindow(period){
+  const now=new Date();let start;
+  if(period==='weekly'){start=new Date(now);start.setDate(now.getDate()-6);start.setHours(0,0,0,0)}
+  else if(period==='monthly'){start=new Date(now.getFullYear(),now.getMonth(),1)}
+  else{start=new Date(now.getFullYear(),0,1)}
+  return{start,now};
+}
+
+function renderReport(){
+  const wrap=document.getElementById('reportContent');if(!wrap)return;
+  const p=reportPeriod;
+  const{start,now}=getReportWindow(p);
+
+  // Expenses in window (only dated ones)
+  const periodExp=expenses.filter(e=>{
+    if(!e.date)return false;
+    const d=new Date(e.date+'T00:00:00');return d>=start&&d<=now;
+  });
+  const totalExp=periodExp.reduce((s,e)=>s+num(e.amount),0);
+
+  // Projected income for period
+  const monthlyInc=totalIncome();
+  const periodInc=p==='weekly'?(monthlyInc/30)*7:p==='monthly'?monthlyInc:monthlyInc*12;
+  const net=periodInc-totalExp;
+
+  // Daily avg in elapsed days
+  const elapsed=Math.max(1,Math.ceil((now-start)/864e5));
+  const dailyExpRate=totalExp/elapsed;
+  const savRate=periodInc>0?Math.max(0,Math.min(100,(net/periodInc)*100)):0;
+
+  // Category totals
+  const cats={};
+  periodExp.forEach(e=>{const k=e.name||'Diğer';cats[k]=(cats[k]||0)+num(e.amount)});
+  const topCats=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,6);
+
+  const heroGrad=net>=0?'linear-gradient(135deg,#6366f1,#4f46e5)':'linear-gradient(135deg,#ef4444,#dc2626)';
+  const label=p==='weekly'?'Son 7 Gün':p==='monthly'?'Bu Ay':'Bu Yıl';
+
+  // Yearly-only projections
+  const yearlyBlock=p==='yearly'?`
+    <div class="card">
+      <div class="card-title">Yıllık Projeksiyon</div>
+      <div class="info-row"><span class="info-row-label">Aylık Gelir (tahmini)</span><span class="info-row-val">${fmt(monthlyInc)}</span></div>
+      <div class="info-row"><span class="info-row-label">Aylık Gider (tahmini)</span><span class="info-row-val">${fmt(dailyExpRate*30)}</span></div>
+      <div class="info-row"><span class="info-row-label">Yıllık Gelir (tahmini)</span><span class="info-row-val" style="color:var(--success)">${fmt(monthlyInc*12)}</span></div>
+      <div class="info-row"><span class="info-row-label">Yıllık Gider (tahmini)</span><span class="info-row-val" style="color:var(--danger)">${fmt(dailyExpRate*365)}</span></div>
+    </div>`:'';
+
+  const catsBlock=topCats.length?`
+    <div class="card">
+      <div class="card-title">En Büyük Harcamalar — ${label}</div>
+      <div class="rep-list">
+        ${topCats.map(([name,amt],i)=>`
+        <div class="rep-item">
+          <div style="width:26px;height:26px;border-radius:8px;background:${PALETTE[i%PALETTE.length]}22;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">${getEmoji(name)}</div>
+          <div class="rep-name">${esc(name)}</div>
+          <div class="rep-amount">${fmt(amt)}</div>
+        </div>`).join('')}
+      </div>
+    </div>`:'';
+
+  const txBlock=periodExp.length?`
+    <div class="card">
+      <div class="card-title">Dönem İşlemleri (${periodExp.length})</div>
+      <div class="rep-list">
+        ${[...periodExp].sort((a,b)=>new Date(b.date+'T00:00:00')-new Date(a.date+'T00:00:00')).map(e=>`
+        <div class="rep-item">
+          <span style="font-size:17px;flex-shrink:0">${getEmoji(e.name)}</span>
+          <div class="rep-name">${esc(e.name||'Gider')}</div>
+          <div class="rep-date">${new Date(e.date+'T00:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short'})}</div>
+          <div class="rep-amount">${fmt(e.amount)}</div>
+        </div>`).join('')}
+      </div>
+    </div>`:`<div class="empty-state"><div class="empty-icon">📋</div><div>Bu dönemde tarihli gider yok.<br><span style="font-size:11px;color:var(--text3)">Gider eklerken tarih seçersen burada görünür.</span></div></div>`;
+
+  wrap.innerHTML=`
+    <div class="report-hero" style="background:${heroGrad}">
+      <div class="rh-period">${label} · Net Bilanço</div>
+      <div class="rh-balance">${fmt(net)}</div>
+      <div class="rh-row">
+        <div class="rh-item"><span>Dönem Gelir</span><span>${fmt(periodInc)}</span></div>
+        <div class="rh-item"><span>Dönem Gider</span><span>${fmt(totalExp)}</span></div>
+      </div>
+    </div>
+    <div class="report-grid">
+      <div class="report-stat"><div class="rs-label">Toplam Gider</div><div class="rs-value neg">${fmt(totalExp)}</div><div class="rs-sub">${periodExp.length} tarihli kalem</div></div>
+      <div class="report-stat"><div class="rs-label">Günlük Ort.</div><div class="rs-value">${fmt(dailyExpRate)}</div><div class="rs-sub">gider / gün</div></div>
+      <div class="report-stat"><div class="rs-label">Tasarruf Oranı</div><div class="rs-value ${savRate>=20?'pos':savRate>0?'pri':'neg'}">%${savRate.toFixed(1)}</div><div class="rs-sub">dönem bazında</div></div>
+      <div class="report-stat"><div class="rs-label">Net Birikim</div><div class="rs-value ${net>=0?'pos':'neg'}">${fmt(net)}</div><div class="rs-sub">gelir – gider</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Birikim Oranı</div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-bottom:6px"><span>Gider payı %${(100-savRate).toFixed(1)}</span><span>Tasarruf %${savRate.toFixed(1)}</span></div>
+      <div class="progress-wrap" style="height:9px"><div class="progress-bar ${savRate>=20?'success':''}" style="width:${savRate}%"></div></div>
+    </div>
+    ${yearlyBlock}${catsBlock}${txBlock}`;
+}
+
+// ══════════════════════════════════════════
+//  RESET & EXPORT
+// ══════════════════════════════════════════
+function confirmReset(){closeDrawer();setTimeout(()=>document.getElementById('confirmModal').classList.add('show'),260)}
+function closeConfirm(){document.getElementById('confirmModal').classList.remove('show')}
+document.getElementById('confirmModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeConfirm()});
+function doReset(){
+  [KEYS.income,KEYS.expenses,KEYS.goals].forEach(k=>localStorage.removeItem(k));
+  income={salary:0,salaryDay:15,dailyRate:0,workedDays:0,leaveDays:0,partnerRate:0,partnerDays:0,partnerLeave:0};
+  expenses=[];goals=[];
+  closeConfirm();
+  navigate('dashboard',document.querySelector('.nav-btn'));
+  showToast('🗑 Tüm veriler sıfırlandı');
+}
+function exportData(){
+  closeDrawer();
+  const data={exportDate:new Date().toISOString(),income,expenses,goals};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='finanspanel-'+new Date().toISOString().split('T')[0]+'.json';
+  a.click();URL.revokeObjectURL(a.href);
+  showToast('📤 Veri dışa aktarıldı');
+}
+
+// ══════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════
 let toastTimer;
-function toast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+function showToast(msg){
+  const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2500);
 }
 
-function setMonth() {
-  const months = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran',
-                  'Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-  const d = new Date();
-  document.getElementById('monthBadge').textContent = months[d.getMonth()] + ' ' + d.getFullYear();
-}
+// ══════════════════════════════════════════
+//  RESIZE
+// ══════════════════════════════════════════
+let resizeTimer;
+window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(currentPage==='analysis')renderCharts()},200)});
 
-/* ════════════════════════════════════════
-   INIT
-════════════════════════════════════════ */
-setMonth();
-render();
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+(function(){
+  const now=new Date();
+  document.getElementById('topbarDate').textContent=now.toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'});
+  document.getElementById('dashMonth').textContent=now.toLocaleDateString('tr-TR',{month:'long',year:'numeric'})+' özeti';
+  renderDashboard();
+})();
 </script>
 </body>
 </html>
